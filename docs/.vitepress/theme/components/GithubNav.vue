@@ -1,4 +1,6 @@
 <script setup>
+import { ref } from 'vue'
+
 /* 顶栏右侧自定义项：
    - GitHub star 徽标：点击图标跳 GitHub 仓库；鼠标悬停展开 gitee / gitcode 镜像（仅图标）。
    - 多语言：由 config nav 迁来，排在 GitHub 之后 —— 完成「多语言 / GitHub 换位」。
@@ -9,6 +11,17 @@ const REPOS = {
   gitee: 'https://gitee.com/pixelmax/gin-vue-admin',
   gitcode: 'https://gitcode.com/flipped-aurora/gin-vue-admin',
 }
+
+const githubFallback = ref(false)
+const languageFallback = ref(false)
+
+// 静态页面中的图标可能在 Vue 完成挂载前就已经加载失败。
+const vFallback = {
+  mounted(image, { value }) {
+    if (image.complete && !image.naturalWidth) value()
+    else image.addEventListener('error', value, { once: true })
+  }
+}
 </script>
 
 <template>
@@ -16,16 +29,17 @@ const REPOS = {
     <!-- GitHub 徽标：图标(跳仓库) + 25k 药丸；悬停展开镜像下拉 -->
     <div class="gva-gh">
       <a class="gva-gh__btn" :href="REPOS.github" target="_blank" rel="noopener" aria-label="GitHub">
-        <img class="gva-gh__logo" src="https://qmplusimg.henrongyi.top/website/github.png" alt="GitHub" width="24" height="24" loading="lazy" />
+        <span v-if="githubFallback" class="vpi-social-github" aria-hidden="true" />
+        <img v-else v-fallback="() => githubFallback = true" class="gva-gh__logo" src="https://qmplusimg.henrongyi.top/website/github.png" alt="GitHub" width="24" height="24" loading="lazy" />
         <span class="gva-gh__count">25k</span>
       </a>
       <div class="gva-gh__menu">
         <div class="gva-gh__menu-inner">
           <a :href="REPOS.gitee" target="_blank" rel="noopener" aria-label="Gitee">
-            <img src="https://qmplusimg.henrongyi.top/website/gitee.png" alt="Gitee" width="24" height="24" loading="lazy" />
+            <img src="/icons/gitee.png" alt="Gitee" width="24" height="24" loading="lazy" />
           </a>
           <a :href="REPOS.gitcode" target="_blank" rel="noopener" aria-label="GitCode">
-            <img src="https://qmplusimg.henrongyi.top/website/gitcode.png" alt="GitCode" width="24" height="24" loading="lazy" />
+            <img src="/icons/gitcode.svg" alt="GitCode" width="24" height="24" loading="lazy" />
           </a>
         </div>
       </div>
@@ -33,8 +47,11 @@ const REPOS = {
 
     <!-- 多语言（从 config 迁来，排在 GitHub 之后） -->
     <a class="gva-nav-bilingual" href="#" aria-label="多语言">
-      <img class="gva-nav-bilingual__img gva-nav-bilingual__img--light" src="https://qmplusimg.henrongyi.top/website/bilingual.png" alt="" loading="lazy" />
-      <img class="gva-nav-bilingual__img gva-nav-bilingual__img--dark" src="https://qmplusimg.henrongyi.top/website/bilingual_day.png" alt="" loading="lazy" />
+      <span v-if="languageFallback" class="vpi-languages" aria-hidden="true" />
+      <template v-else>
+        <img v-fallback="() => languageFallback = true" class="gva-nav-bilingual__img gva-nav-bilingual__img--light" src="https://qmplusimg.henrongyi.top/website/bilingual.png" alt="" loading="lazy" />
+        <img v-fallback="() => languageFallback = true" class="gva-nav-bilingual__img gva-nav-bilingual__img--dark" src="https://qmplusimg.henrongyi.top/website/bilingual_day.png" alt="" loading="lazy" />
+      </template>
     </a>
   </div>
 </template>
@@ -44,8 +61,10 @@ const REPOS = {
   display: flex;
   align-items: center;
   gap: 24px;         /* 与顶栏菜单项一致：VPNavBarMenuLink padding 0 12px → 相邻 24px */
-  margin-left: 12px; /* 距最后一个菜单项(插件市场 padding-right 12) → 合计 24px */
+  margin-left: 12px; /* 距最后一个菜单项合计 24px */
 }
+.vpi-social-github { font-size: 24px; }
+.vpi-languages { font-size: 20px; }
 
 /* ---- GitHub 徽标 ---- */
 .gva-gh {

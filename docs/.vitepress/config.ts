@@ -107,6 +107,7 @@ export default defineConfig({
             {text: '著 作 权', link: '/copyright.pdf', target: '_blank'},
             {text: '购买授权', link: 'https://plugin.gin-vue-admin.com/license'},
             {text: '插件市场', link: 'https://plugin.gin-vue-admin.com/#/layout/home'},
+            {text: 'gva接单', link: '/customize'},
             // 多语言 + GitHub 徽标（含 gitee/gitcode 镜像下拉）已改为自定义组件
             // theme/components/GithubNav.vue（顶栏 nav-bar-content-after 插槽）渲染。
         ],

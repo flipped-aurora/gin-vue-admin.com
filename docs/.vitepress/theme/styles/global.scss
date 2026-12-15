@@ -285,9 +285,27 @@ body.gva-nav-scrolled .VPNav .content {
     margin-left: 24px;
 }
 
-/* 任何屏幕：去掉导航文字旁的下拉箭头 */
-.VPNavBar .vpi-chevron-down,
-.VPNavBar .vpi-more-horizontal {
+/* 七个文字入口并排时，平板收起搜索提示，保留搜索和主题菜单。 */
+@media (min-width: 768px) and (max-width: 1039px) {
+    .VPNavBar .VPNavBarSearch { padding-left: 12px; }
+    .VPNavBar .DocSearch-Button-Placeholder,
+    .VPNavBar .DocSearch-Button-Keys { display: none; }
+    .VPNavBar .DocSearch-Search-Icon { margin-right: 0; }
+    .VPNavBar .VPNavBarMenuLink { padding-inline: clamp(5px, calc(5vw - 35px), 12px); }
+    .VPNavBar .content-body > .gva-nav-extra { margin-left: 6px; }
+}
+@media (min-width: 768px) and (max-width: 859px) {
+    .VPNavBar .wrapper { padding-inline: 14px; }
+}
+@media (max-width: 389px) {
+    .VPNavBar .wrapper { padding-left: 12px; }
+    .VPNavBar .content-body { column-gap: 0; }
+    .VPNavBar .content-body > .gva-nav-extra { margin-left: 0; gap: 18px; }
+    .VPNavBar .DocSearch-Button { width: 36px; }
+}
+
+/* 去掉菜单文字旁的箭头，保留平板主题菜单的省略号。 */
+.VPNavBar .vpi-chevron-down {
     display: none !important;
 }
 
