@@ -56,15 +56,45 @@ export function contactErrors(selected, values) {
 export const extensions = ['.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.pdf', '.txt',
   '.md', '.csv', '.rtf', '.odt', '.ods', '.odp', '.zip']
 
+export const attachmentHint = '最多 5 个文件，单个不超过 5 MB，合计不超过 10 MB。'
+
 export function addAttachments(current, files) {
   const accepted = [...current]
   const rejected = []
+  let total = current.reduce((sum, file) => sum + file.size, 0)
   for (const file of files) {
-    if (!extensions.some(ext => file.name.toLowerCase().endsWith(ext))) {
+    if (!file.size || file.size > 5 * 1024 ** 2 || !extensions.some(ext => file.name.toLowerCase().endsWith(ext))) {
       rejected.push(file.name)
     } else if (!accepted.some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified)) {
+      if (accepted.length >= 5 || total + file.size > 10 * 1024 ** 2) {
+        rejected.push(file.name)
+        continue
+      }
       accepted.push(file)
+      total += file.size
     }
   }
   return { accepted, rejected }
+}
+
+export function requirementForm({ active, contacts, products, other, description, attachments }) {
+  const form = new FormData()
+  for (const { key } of active) form.append(key, contacts[key].trim())
+  for (const name of products) form.append('productTypes', name)
+  if (products.includes(otherProduct)) form.append('otherProduct', other.trim())
+  form.append('description', description.trim())
+  for (const file of attachments) form.append('attachments', file, file.name)
+  return form
+}
+
+export async function submitRequirement(fields) {
+  const response = await fetch('/pluginApi/customRequirement/create', {
+    method: 'POST',
+    body: requirementForm(fields)
+  })
+  if (response.status === 413) return '附件大小超过服务器限制，请减小文件后重试。'
+  if (!response.ok) return '提交失败，请稍后重试或通过下方微信联系我们。'
+  const result = await response.json()
+  if (result.code === 0) return ''
+  return result.msg || '提交失败，请稍后重试。'
 }
