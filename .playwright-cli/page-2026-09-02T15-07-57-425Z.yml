@@ -1,0 +1,554 @@
+- generic [ref=e3]:
+  - link "Skip to content" [ref=e4] [cursor=pointer]:
+    - /url: "#VPContent"
+  - banner:
+    - generic:
+      - generic:
+        - generic:
+          - link "Gin-Vue-Admin Gin-Vue-Admin" [ref=e6] [cursor=pointer]:
+            - /url: /
+            - img "Gin-Vue-Admin" [ref=e7]
+            - generic [ref=e8]: Gin-Vue-Admin
+          - generic [ref=e9]:
+            - button "Search" [ref=e12] [cursor=pointer]:
+              - generic [ref=e16]:
+                - generic [ref=e17]: Ctrl
+                - generic [ref=e18]: K
+            - navigation "Main Navigation" [ref=e19]:
+              - link "文档" [ref=e21] [cursor=pointer]:
+                - /url: /guide/start-quickly/initialization.html
+              - link "更新日志" [ref=e23] [cursor=pointer]:
+                - /url: /changelog.html
+              - link "授权查询" [ref=e25] [cursor=pointer]:
+                - /url: /empower/check.html
+              - link "著 作 权" [ref=e27] [cursor=pointer]:
+                - /url: /copyright.pdf
+              - link "购买授权" [ref=e29] [cursor=pointer]:
+                - /url: https://plugin.gin-vue-admin.com/license
+              - link "插件市场" [ref=e31] [cursor=pointer]:
+                - /url: https://plugin.gin-vue-admin.com/#/layout/home
+            - switch "Switch to dark theme" [ref=e34] [cursor=pointer]
+            - generic [ref=e39]:
+              - link "GitHub" [ref=e41] [cursor=pointer]:
+                - /url: https://github.com/flipped-aurora/gin-vue-admin
+                - img "GitHub" [ref=e42]
+                - generic [ref=e43]: 25k
+              - link "多语言" [ref=e44] [cursor=pointer]:
+                - /url: "#"
+  - generic [ref=e49]:
+    - generic [ref=e51]:
+      - heading "用 AI 构建系统，让系统为 AI 工作" [level=1] [ref=e52]
+      - paragraph [ref=e53]: GVA 3.0 将 AI 辅助开发、全栈工程能力与智能调用体系融为一体， 让开发者更高效地构建系统，也让系统中的 API、服务与业务流程能够被 AI 理解和调用。 让每一个业务系统，天然具备 AI 能力。
+      - generic [ref=e54]:
+        - generic [ref=e55]:
+          - button "立即体验" [expanded] [active] [ref=e56] [cursor=pointer]
+          - menu "选择体验版本" [ref=e673]:
+            - menuitem "标准版 v2.9.2" [ref=e674] [cursor=pointer]:
+              - generic [ref=e675]: 标准版
+              - generic [ref=e676]: v2.9.2
+            - menuitem "授权版 v3.0.1" [ref=e677] [cursor=pointer]:
+              - generic [ref=e678]: 授权版
+              - generic [ref=e679]: v3.0.1
+        - link "商业授权（合规）" [ref=e59] [cursor=pointer]:
+          - /url: https://plugin.gin-vue-admin.com/license
+          - generic [ref=e60]: 商业授权
+          - generic: 合规
+    - generic [ref=e62]:
+      - generic [ref=e63]: 观看工作流程演示
+      - button "点击放大查看" [ref=e66]:
+        - img "GVA 演示 4" [ref=e680]
+      - generic [ref=e69]:
+        - button "第 1 张" [ref=e70] [cursor=pointer]
+        - button "第 2 张" [ref=e71] [cursor=pointer]
+        - button "第 3 张" [ref=e72] [cursor=pointer]
+        - button "第 4 张" [ref=e73] [cursor=pointer]
+        - button "第 5 张" [ref=e74] [cursor=pointer]
+        - button "第 6 张" [ref=e75] [cursor=pointer]
+    - generic [ref=e78]:
+      - generic [ref=e79]:
+        - paragraph [ref=e80]: 你熟悉的 AI 工具 直接接入 GVA
+        - paragraph [ref=e81]: 所有支持 MCP 协议的主流 AI Coding Agent， 无需任何额外适配，直接连接 GVA，开始搭建。
+        - link "查看接入文档" [ref=e82] [cursor=pointer]:
+          - /url: /guide/server/mcp
+      - generic [ref=e84]:
+        - generic [ref=e85]:
+          - generic [ref=e86]:
+            - img "Claude Code" [ref=e88]
+            - generic [ref=e89]: Claude Code
+          - generic [ref=e90]:
+            - generic [ref=e91]: I
+            - generic [ref=e93]: Cursor
+          - generic [ref=e94]:
+            - img "Codex" [ref=e96]
+            - generic [ref=e97]: Codex
+          - generic [ref=e98]:
+            - img "Trae" [ref=e100]
+            - generic [ref=e101]: Trae
+          - generic [ref=e102]:
+            - img "Hermes" [ref=e104]
+            - generic [ref=e105]: Hermes
+          - generic [ref=e106]:
+            - img "OpenClaw" [ref=e108]
+            - generic [ref=e109]: OpenClaw
+        - paragraph [ref=e110]: 以及所有支持 MCP 协议的 AI 工具
+    - generic [ref=e113]:
+      - generic [ref=e114]:
+        - generic [ref=e115]:
+          - generic [ref=e116]: zsh
+          - generic [ref=e122]:
+            - paragraph [ref=e123]: ~ gva login --token eyJhbGci...
+            - paragraph [ref=e124]: ~ gva --help
+            - paragraph [ref=e125]
+            - paragraph [ref=e126]: Loading embedded manifest...
+            - paragraph [ref=e127]: Registering API commands...
+            - paragraph [ref=e128]
+            - paragraph [ref=e129]: "✓ Skill loaded: gva-cli"
+            - paragraph [ref=e130]: "✓ 12 commands ready: user-list, user-create,"
+            - paragraph [ref=e131]: role-update, menu-list, api-create...
+            - paragraph [ref=e132]
+            - paragraph [ref=e133]: Ready. Your AI agent now calls GVA APIs.
+        - paragraph [ref=e135]: gva 调用后台接口的示例输出
+      - generic [ref=e136]:
+        - heading "不只是接入 让AI 直接调用你的系统" [level=3] [ref=e137]
+        - generic [ref=e138]:
+          - paragraph [ref=e139]: 在后台勾选要开放的接口， GVA 依据 Swagger 自动生成命令行， 打包成 Skill 装进 Claude Code 等 AI 助手。
+          - paragraph [ref=e140]: 一次 login 完成鉴权， AI 就能在终端直接调用你的后台接口， 不必再逐个解释接口怎么用。
+        - generic [ref=e141]:
+          - generic [ref=e142]: user-list
+          - generic [ref=e143]: user-create
+          - generic [ref=e144]: role-update
+          - generic [ref=e145]: menu-list
+          - generic [ref=e146]: api-create
+          - generic [ref=e147]: dept-list
+          - generic [ref=e148]: dict-list
+          - generic [ref=e149]: login
+        - link "了解 AI CLI →" [ref=e150] [cursor=pointer]:
+          - /url: /guide/server/ai-cli.html
+          - generic [ref=e151]: 了解 AI CLI
+          - generic [ref=e152]: →
+    - generic [ref=e155]:
+      - generic [ref=e156]:
+        - heading "从 一句话需求 到完整的业务模块" [level=3] [ref=e157]
+        - paragraph [ref=e158]: 描述你需要什么，AI 在 GVA 里完成 数据模型定义、API 生成、 路由注册和权限配置。
+        - paragraph [ref=e159]: 你不需要手动介入每一步， 只需要审查最终结果。
+        - list [ref=e160]:
+          - listitem [ref=e161]: 数据模型自动定义
+          - listitem [ref=e163]: API 接口自动生成
+          - listitem [ref=e165]: 路由注册自动完成
+          - listitem [ref=e167]: 权限配置自动就位
+        - link "查看演示文档 →" [ref=e169] [cursor=pointer]:
+          - /url: /guide/server/ai-generate.html
+          - text: 查看演示文档
+          - generic [ref=e170]: →
+      - generic [ref=e171]:
+        - generic [ref=e172]: GVA AI 开发演示
+        - generic [ref=e178]:
+          - generic [ref=e179]:
+            - generic [ref=e180]: Claude Code
+            - generic [ref=e181]: 帮我创建一个用户管理模块，包含用户列表、新增、编辑和权限分配功能。
+            - list [ref=e182]:
+              - listitem [ref=e183]:
+                - generic [ref=e184]: ✓
+                - generic [ref=e185]: 分析需求...
+              - listitem [ref=e186]:
+                - generic [ref=e187]: ✓
+                - generic [ref=e188]: 创建数据模型 User...
+              - listitem [ref=e189]:
+                - generic [ref=e190]: ✓
+                - generic [ref=e191]: 生成 API 接口 ×6...
+              - listitem [ref=e192]:
+                - generic [ref=e193]: ✓
+                - generic [ref=e194]: 注册路由...
+              - listitem [ref=e195]:
+                - generic [ref=e196]: ✓
+                - generic [ref=e197]: 配置权限规则...
+              - listitem [ref=e198]:
+                - generic [ref=e200]: 生成前端页面 ...
+          - generic [ref=e201]:
+            - generic [ref=e202]:
+              - heading "用户管理" [level=4] [ref=e203]
+              - button "+ 新增用户" [ref=e204] [cursor=pointer]
+            - generic [ref=e205]:
+              - generic [ref=e206]: ID
+              - generic [ref=e207]: 用户名
+              - generic [ref=e208]: 角色
+              - generic [ref=e209]: 状态
+              - generic [ref=e210]: 操作
+            - generic [ref=e211]:
+              - generic [ref=e212]: "001"
+              - generic [ref=e213]: 张三
+              - generic [ref=e214]: 管理员
+              - generic [ref=e215]: 启用
+              - link "编辑" [ref=e217] [cursor=pointer]:
+                - /url: "#"
+            - generic [ref=e218]:
+              - generic [ref=e219]: "002"
+              - generic [ref=e220]: 李四
+              - generic [ref=e221]: 普通用户
+              - generic [ref=e222]: 启用
+              - link "编辑" [ref=e224] [cursor=pointer]:
+                - /url: "#"
+            - generic [ref=e225]:
+              - generic [ref=e226]: "003"
+              - generic [ref=e227]: 王五
+              - generic [ref=e228]: 访客
+              - generic [ref=e229]: 停用
+              - link "编辑" [ref=e231] [cursor=pointer]:
+                - /url: "#"
+          - generic [ref=e232]: →
+    - generic [ref=e235]:
+      - generic [ref=e236]:
+        - heading "已有 API，一键生成可调用的 Skill" [level=2] [ref=e237]
+        - paragraph [ref=e238]: 把现成的接口包装成 Agent 能直接理解和调用的 Skill，不必为 AI 重写任何后端逻辑。
+      - list [ref=e239]:
+        - listitem [ref=e240]:
+          - generic [ref=e241]: "01"
+          - heading "选择 API" [level=4] [ref=e243]
+          - paragraph [ref=e244]: 从系统已有接口中勾选需要开放的 API
+        - listitem [ref=e245]:
+          - generic [ref=e246]: "02"
+          - heading "填写描述" [level=4] [ref=e248]
+          - paragraph [ref=e249]: 命名 Skill，说明用途系统预填草稿，确认即可
+        - listitem [ref=e250]:
+          - generic [ref=e251]: "03"
+          - heading "生成 ZIP" [level=4] [ref=e253]
+          - paragraph [ref=e254]: 下载含 API 代码与 Skill 文件的压缩包
+        - listitem [ref=e255]:
+          - generic [ref=e256]: "04"
+          - heading "Agent 调用" [level=4] [ref=e257]
+          - paragraph [ref=e258]: Skill 放入项目任意 Agent 直接调用
+    - generic [ref=e260]:
+      - generic [ref=e261]:
+        - heading "调用顺序自动编排" [level=2] [ref=e262]
+        - paragraph [ref=e263]: 从 API 选择到 Skill 生成，GVA 全程处理。
+      - generic [ref=e264]:
+        - generic [ref=e266]:
+          - generic [ref=e267]: 未使用 GVA
+          - generic [ref=e270]:
+            - paragraph [ref=e271]: "# 尝试调用 createOrder"
+            - paragraph [ref=e272]: "$ agent.call('createOrder', {"
+            - paragraph [ref=e273]: "productId: 'P001',"
+            - paragraph [ref=e274]: "userId: ??? # 从哪里来？"
+            - paragraph [ref=e275]: "})"
+            - paragraph [ref=e277]: "× Error: Missing required param 'userId'"
+            - paragraph [ref=e278]: getUserList must be called first
+            - paragraph [ref=e279]: but no dependency defined
+            - paragraph [ref=e281]: "# 调用顺序未知，执行失败"
+          - generic [ref=e282]: 调用失败
+        - generic [ref=e286]:
+          - generic [ref=e287]: 使用 GVA CLI
+          - generic [ref=e290]:
+            - paragraph [ref=e291]: "# GVA 自动生成 Skill 调用链"
+            - paragraph [ref=e292]: Step 1 → getUserList()
+            - paragraph [ref=e293]: "✓ userId: 'U001' ← 上游步骤产出"
+            - paragraph [ref=e295]: "Step 2 → createOrder({"
+            - paragraph [ref=e296]: "productId: 'P001',"
+            - paragraph [ref=e297]: "userId: 'U001' ← 按编排引用 getUserList.userId"
+            - paragraph [ref=e298]: "})"
+            - paragraph [ref=e300]: ✓ Order created successfully
+            - paragraph [ref=e301]: "# 步骤顺序由编排图自动推导"
+          - generic [ref=e302]: 调用成功
+      - link "了解 Skill 生成机制 →" [ref=e304] [cursor=pointer]:
+        - /url: /guide/server/ai-scenario.html
+        - generic [ref=e305]: 了解 Skill 生成机制
+        - generic [ref=e306]: →
+    - generic [ref=e308]:
+      - generic [ref=e309]:
+        - heading "Agent 与人，遵守同一套规则" [level=2] [ref=e310]
+        - paragraph [ref=e311]: 无需为 Agent 单独配置权限，现有角色与权限设置直接生效。
+      - generic [ref=e313]:
+        - generic [ref=e314]:
+          - generic [ref=e315]: GVA 权限配置
+          - generic [ref=e316]: 统一管控中
+        - generic [ref=e318]:
+          - generic [ref=e319]: 身份
+          - generic [ref=e320]: 角色
+          - generic [ref=e321]: 数据读取
+          - generic [ref=e322]: 数据写入
+          - generic [ref=e323]: 敏感操作
+        - generic [ref=e324]:
+          - generic [ref=e330]:
+            - generic [ref=e331]: 管理员
+            - generic [ref=e332]: 人类用户
+          - generic [ref=e333]: admin
+        - generic [ref=e344]:
+          - generic [ref=e350]:
+            - generic [ref=e351]: 普通成员
+            - generic [ref=e352]: 人类用户
+          - generic [ref=e353]: member
+        - generic [ref=e364]:
+          - generic [ref=e369]:
+            - generic [ref=e370]: AI Agent
+            - generic [ref=e371]: 自动调用
+          - generic [ref=e372]:
+            - generic [ref=e373]: member
+            - generic [ref=e374]: 与普通成员相同
+          - generic [ref=e375]: 与成员相同
+          - generic [ref=e379]: 与成员相同
+          - generic [ref=e383]: 与成员相同
+        - generic [ref=e387]: Agent 的权限由 GVA 统一管控，无需额外配置
+      - generic [ref=e389]:
+        - generic [ref=e390]:
+          - generic [ref=e391]: 现有配置直接生效
+          - paragraph [ref=e393]: 无需为 Agent 重新设置权限，已有角色和规则自动适用。
+        - generic [ref=e394]:
+          - generic [ref=e395]: 权限精确到字段级别
+          - paragraph [ref=e397]: Agent 只能读写被授权的字段，越权操作直接拒绝。
+        - generic [ref=e398]:
+          - generic [ref=e399]: 操作全程可审计
+          - paragraph [ref=e401]: 每次 Agent 调用均有记录，可追溯每一次数据变更。
+    - generic [ref=e403]:
+      - generic [ref=e404]:
+        - heading "亲自试一试： 用 AI 驱动你的 GVA 系统" [level=2] [ref=e405]:
+          - generic [ref=e406]: 亲自试一试：
+          - generic [ref=e407]: 用 AI 驱动你的 GVA 系统
+        - paragraph [ref=e408]: 选择你的方式——AI 搭建、API CLI 化、或统一管控权限
+      - generic [ref=e409]:
+        - button "01 AI 驱动开发 用 Claude Code、Cursor、Codex 等主流 AI Coding Agent 快速搭建完整系统。配置 MCP 即可开工，Skills 一键下载安装，AI 协作规范随仓库预置，无需手动配置任何规范文件。 试一下" [ref=e410] [cursor=pointer]:
+          - generic [ref=e411]: "01"
+          - heading "AI 驱动开发" [level=3] [ref=e412]
+          - paragraph [ref=e413]: 用 Claude Code、Cursor、Codex 等主流 AI Coding Agent 快速搭建完整系统。配置 MCP 即可开工，Skills 一键下载安装，AI 协作规范随仓库预置，无需手动配置任何规范文件。
+          - generic [ref=e414]: 试一下
+        - button "02 API 一键 CLI 化 在 GVA 中选择已有 API，填写 Skill 名称，系统自动解析入参与出参，调用链路可视化编排，一键打包成完整 Skill，任何 AI Agent 导入即用。 试一下" [ref=e416] [cursor=pointer]:
+          - generic [ref=e417]: "02"
+          - heading "API 一键 CLI 化" [level=3] [ref=e418]
+          - paragraph [ref=e419]: 在 GVA 中选择已有 API，填写 Skill 名称，系统自动解析入参与出参，调用链路可视化编排，一键打包成完整 Skill，任何 AI Agent 导入即用。
+          - generic [ref=e420]: 试一下
+        - button "03 权限统一管控 Agent 调用仍经过 GVA 内部权限校验，现有角色与权限配置直接生效。无需重新设置，现有系统低成本接入 AI。 试一下" [ref=e422] [cursor=pointer]:
+          - generic [ref=e423]: "03"
+          - heading "权限统一管控" [level=3] [ref=e424]
+          - paragraph [ref=e425]: Agent 调用仍经过 GVA 内部权限校验，现有角色与权限配置直接生效。无需重新设置，现有系统低成本接入 AI。
+          - generic [ref=e426]: 试一下
+    - region [ref=e428]:
+      - generic [ref=e429]:
+        - generic [ref=e430]:
+          - paragraph [ref=e431]: GVA 授权版
+          - heading "从开发底座，升级为可交付的业务系统" [level=2] [ref=e432]
+          - paragraph [ref=e433]: 当项目进入商业运营或客户交付，授权版把合规使用、专属服务与企业能力接到同一条交付路径上。
+        - generic [ref=e434]:
+          - article [ref=e435]:
+            - generic [ref=e436]: "01"
+            - heading "表单 · 流程 · 通知" [level=3] [ref=e437]
+            - paragraph [ref=e438]: 把数据采集、审批流转和站内信、邮件及 Webhook 触达连成业务协作闭环。
+          - article [ref=e439]:
+            - generic [ref=e440]: "02"
+            - heading "数据集 · 看板 · 报表" [level=3] [ref=e441]
+            - paragraph [ref=e442]: 从数据查询到可视化分析，再到定时导出与发送，形成持续的数据交付链路。
+          - article [ref=e443]:
+            - generic [ref=e444]: "03"
+            - heading "达梦 · 人大金仓" [level=3] [ref=e445]
+            - paragraph [ref=e446]: 授权版支持达梦、人大金仓等国产数据库，与业务协作和数据分析能力一并交付。
+        - generic [ref=e447]:
+          - paragraph [ref=e448]:
+            - strong [ref=e449]: 授权版即包含上述业务、数据与国产数据库能力。
+            - text: 独立版在此基础上部署客户专属私有仓库，并提供商标与品牌定制，让底层仍由 Gin-Vue-Admin 驱动的产品，在使用感受和持续维护上成为客户自己的框架。
+          - link "了解授权版" [ref=e450] [cursor=pointer]:
+            - /url: /empower/
+    - generic [ref=e453]:
+      - generic [ref=e454]:
+        - heading "不只是框架， 是一个持续生长的生态" [level=2] [ref=e455]: 不只是框架，是一个持续生长的生态
+        - paragraph [ref=e456]: 论坛、支付、消息、存储、工作流……数百个官方与社区插件，让你像搭积木一样扩展系统能力。
+        - link "逛逛插件市场" [ref=e457] [cursor=pointer]:
+          - /url: https://plugin.gin-vue-admin.com/#/layout/home
+      - generic [ref=e459]:
+        - link [ref=e460] [cursor=pointer]:
+          - /url: https://plugin.gin-vue-admin.com/details/133
+          - img "GVA多租户版本" [ref=e462]
+          - paragraph [ref=e464]: GVA多租户版本
+        - link [ref=e465] [cursor=pointer]:
+          - /url: https://plugin.gin-vue-admin.com/details/184
+          - img "GVA支付中心" [ref=e467]
+          - paragraph [ref=e469]: GVA支付中心
+        - link [ref=e470] [cursor=pointer]:
+          - /url: https://plugin.gin-vue-admin.com/details/171
+          - img "聚合登录插件" [ref=e472]
+          - paragraph [ref=e474]: 聚合登录插件
+        - link [ref=e475] [cursor=pointer]:
+          - /url: https://plugin.gin-vue-admin.com/details/158
+          - img "极光CRM--企业级客户关系管理系统‌" [ref=e477]
+          - paragraph [ref=e479]: 极光CRM--企业级客户关系管理系统‌
+        - link [ref=e480] [cursor=pointer]:
+          - /url: https://plugin.gin-vue-admin.com/details/139
+          - img "极光商城 【小程序】 基于UNI-APP 命令行模式开发" [ref=e482]
+          - paragraph [ref=e484]: 极光商城 【小程序】 基于UNI-APP 命令行模式开发
+        - link [ref=e485] [cursor=pointer]:
+          - /url: https://plugin.gin-vue-admin.com/details/67
+          - img "定时任务配置化管理" [ref=e487]
+          - paragraph [ref=e489]: 定时任务配置化管理
+        - link [ref=e490] [cursor=pointer]:
+          - /url: https://plugin.gin-vue-admin.com/details/183
+          - img "极光独立站" [ref=e492]
+          - paragraph [ref=e494]: 极光独立站
+        - link [ref=e495] [cursor=pointer]:
+          - /url: https://plugin.gin-vue-admin.com/details/162
+          - img "【BBS】极光论坛--基于GVA开发的积分论坛系统" [ref=e497]
+          - paragraph [ref=e499]: 【BBS】极光论坛--基于GVA开发的积分论坛系统
+        - link [ref=e500] [cursor=pointer]:
+          - /url: https://plugin.gin-vue-admin.com/details/159
+          - img "【gvaClaw】适配GVA的多端兼容claw" [ref=e502]
+          - paragraph [ref=e504]: 【gvaClaw】适配GVA的多端兼容claw
+    - generic [ref=e506]:
+      - generic [ref=e507]:
+        - heading "3 万+ 开发者 已经在用 GVA" [level=2] [ref=e508]:
+          - generic [ref=e509]: 3 万+ 开发者
+          - generic [ref=e510]: 已经在用 GVA
+        - paragraph [ref=e511]: 一个被持续验证、持续生长的开源全栈框架。
+      - generic [ref=e512]:
+        - generic [ref=e513]:
+          - generic [ref=e514]: 30,000+
+          - generic [ref=e515]: GitHub Stars
+        - generic [ref=e517]:
+          - generic [ref=e518]: 5,800+
+          - generic [ref=e519]: Forks
+        - generic [ref=e521]:
+          - generic [ref=e522]: 400+
+          - generic [ref=e523]: 贡献者
+        - generic [ref=e525]:
+          - generic [ref=e526]: 200+
+          - generic [ref=e527]: 生态插件
+      - generic [ref=e529]:
+        - generic [ref=e530]:
+          - paragraph [ref=e531]: "\"代码生成器 + 插件市场，让一个小团队也能快速交付企业级后台。\""
+          - generic [ref=e532]:
+            - generic [ref=e533]: 陈
+            - generic [ref=e534]:
+              - strong [ref=e535]: 陈晨
+              - emphasis [ref=e536]: 独立开发者
+        - generic [ref=e537]:
+          - paragraph [ref=e538]: "\"文档和社区都很活跃，遇到问题基本当天就能找到答案。\""
+          - generic [ref=e539]:
+            - generic [ref=e540]: 赵
+            - generic [ref=e541]:
+              - strong [ref=e542]: 赵宇
+              - emphasis [ref=e543]: 前端负责人
+        - generic [ref=e544]:
+          - paragraph [ref=e545]: "\"从建模到上线，GVA 把重复劳动几乎全部自动化了，团队真正把精力放在业务上。\""
+          - generic [ref=e546]:
+            - generic [ref=e547]: 李
+            - generic [ref=e548]:
+              - strong [ref=e549]: 李工
+              - emphasis [ref=e550]: 后端负责人 · 某 SaaS 团队
+        - generic [ref=e551]:
+          - paragraph [ref=e552]: "\"接入 MCP 后，AI 直接读懂我们的项目结构，生成的代码风格和现有工程完全一致。\""
+          - generic [ref=e553]:
+            - generic [ref=e554]: 王
+            - generic [ref=e555]:
+              - strong [ref=e556]: 王敏
+              - emphasis [ref=e557]: 全栈工程师
+        - generic [ref=e558]:
+          - paragraph [ref=e559]: "\"权限体系做得很扎实，把 AI Agent 也纳入同一套 RBAC，安全上让人放心。\""
+          - generic [ref=e560]:
+            - generic [ref=e561]: 张
+            - generic [ref=e562]:
+              - strong [ref=e563]: 张磊
+              - emphasis [ref=e564]: 技术架构师
+      - generic [ref=e565]:
+        - button "第 1 条" [ref=e566] [cursor=pointer]
+        - button "第 2 条" [ref=e567] [cursor=pointer]
+        - button "第 3 条" [ref=e568] [cursor=pointer]
+        - button "第 4 条" [ref=e569] [cursor=pointer]
+        - button "第 5 条" [ref=e570] [cursor=pointer]
+    - generic [ref=e572]:
+      - generic [ref=e573]:
+        - heading "安全、可靠、可控" [level=2] [ref=e574]
+        - paragraph [ref=e575]: 你决定暴露哪些 API，Agent 只能调用这些；数据留在你自己的服务器上，边界始终掌握在你手里。
+      - generic [ref=e576]:
+        - generic [ref=e577]:
+          - heading "安全" [level=3] [ref=e578]
+          - paragraph [ref=e579]: 支持完全私有化部署，源码、数据与模型调用都在自有环境内闭环，不依赖任何外部托管。
+          - generic [ref=e580]: 支持私有化部署
+        - generic [ref=e582]:
+          - heading "可靠" [level=3] [ref=e583]
+          - paragraph [ref=e584]: 基于 Go + Vue 的成熟全栈架构，经过大量项目在生产环境长期打磨，稳定可维护。
+          - generic [ref=e585]: 生产环境验证
+        - generic [ref=e587]:
+          - heading "可控" [level=3] [ref=e588]
+          - paragraph [ref=e589]: 细到字段级的权限与可见性控制，Agent 能看到什么、能做什么，完全由你定义。
+          - generic [ref=e590]: 你决定 Agent 能看见什么
+    - generic [ref=e593]:
+      - generic [ref=e594]:
+        - heading "他们都在用 GVA" [level=2] [ref=e595]
+        - paragraph [ref=e596]: 从云厂商到内容平台，众多团队把 GVA 用在生产环境。
+      - generic [ref=e597]:
+        - button "上一组" [ref=e598] [cursor=pointer]: ‹
+        - generic [ref=e600]:
+          - img "Anker" [ref=e602]
+          - img "China Mobile" [ref=e604]
+          - img "Douyu" [ref=e606]
+          - img "Cadence" [ref=e681]
+          - img "Transsion" [ref=e609]
+          - img "华数传媒" [ref=e611]
+          - img "Alibaba Cloud" [ref=e613]
+        - button "下一组" [ref=e614] [cursor=pointer]: ›
+      - generic [ref=e615]:
+        - button "华数传媒" [ref=e616] [cursor=pointer]
+        - button "Alibaba Cloud" [ref=e617] [cursor=pointer]
+        - button "ByteDance" [ref=e618] [cursor=pointer]
+        - button "Tencent" [ref=e619] [cursor=pointer]
+        - button "vivo" [ref=e620] [cursor=pointer]
+        - button "Anker" [ref=e621] [cursor=pointer]
+        - button "China Mobile" [ref=e622] [cursor=pointer]
+        - button "Douyu" [ref=e623] [cursor=pointer]
+        - button "Cadence" [ref=e624] [cursor=pointer]
+        - button "Transsion" [ref=e625] [cursor=pointer]
+    - generic [ref=e627]:
+      - heading "强大的 API，更强大的 AI" [level=2] [ref=e628]
+      - paragraph [ref=e629]: GVA 3.0，让 API 也能被 AI 理解、调用、自动化。
+      - generic [ref=e630]:
+        - button "立即体验" [ref=e632] [cursor=pointer]
+        - link "阅读文档 →" [ref=e635] [cursor=pointer]:
+          - /url: /guide/introduce/project
+    - contentinfo [ref=e636]:
+      - generic [ref=e637]:
+        - generic [ref=e638]:
+          - generic [ref=e639]:
+            - link [ref=e640] [cursor=pointer]:
+              - /url: https://trendshift.io/repositories/3250?utm_source=repository-badge&utm_medium=badge&utm_campaign=badge-repository-3250
+              - img "flipped-aurora/gin-vue-admin | Trendshift" [ref=e641]
+            - generic [ref=e642]:
+              - link "GitHub" [ref=e643] [cursor=pointer]:
+                - /url: https://github.com/flipped-aurora/gin-vue-admin
+              - link [ref=e646] [cursor=pointer]:
+                - /url: https://gitee.com/pixelmax/gin-vue-admin
+                - img "Gitee" [ref=e647]
+              - link [ref=e648] [cursor=pointer]:
+                - /url: https://gitcode.com/flipped-aurora/gin-vue-admin
+                - img "GitCode" [ref=e649]
+          - generic [ref=e650]:
+            - heading "产品" [level=4] [ref=e651]
+            - link "社区论坛" [ref=e652] [cursor=pointer]:
+              - /url: https://github.com/flipped-aurora/gin-vue-admin/discussions
+            - link "插件市场" [ref=e653] [cursor=pointer]:
+              - /url: https://plugin.gin-vue-admin.com/#/layout/home
+            - link "在线体验" [ref=e654] [cursor=pointer]:
+              - /url: https://demo.gin-vue-admin.com
+            - link "GVA 3.0" [ref=e655] [cursor=pointer]:
+              - /url: /guide/introduce/project
+          - generic [ref=e656]:
+            - heading "资源" [level=4] [ref=e657]
+            - link "开发文档" [ref=e658] [cursor=pointer]:
+              - /url: /guide/introduce/project
+            - link "视频教程" [ref=e659] [cursor=pointer]:
+              - /url: /guide/video/golang
+            - link "关于我们" [ref=e660] [cursor=pointer]:
+              - /url: /about/join
+          - generic [ref=e661]:
+            - heading "授权与支持" [level=4] [ref=e662]
+            - link "企业版" [ref=e663] [cursor=pointer]:
+              - /url: https://plugin.gin-vue-admin.com/license
+            - link "服务协议" [ref=e664] [cursor=pointer]:
+              - /url: /terms
+            - link "常见问题" [ref=e665] [cursor=pointer]:
+              - /url: /guide/manual/qa
+        - generic [ref=e666]:
+          - paragraph [ref=e667]:
+            - text: Copyright © 2020-2026 Flipped-aurora Open Source Community ·
+            - link "鲁ICP备17040210号-2" [ref=e668] [cursor=pointer]:
+              - /url: https://beian.miit.gov.cn/
+          - navigation [ref=e669]:
+            - link "Terms of Service" [ref=e670] [cursor=pointer]:
+              - /url: /terms
+            - link "Privacy Policy" [ref=e671] [cursor=pointer]:
+              - /url: /privacy
+            - link "Refund Policy" [ref=e672] [cursor=pointer]:
+              - /url: /refund

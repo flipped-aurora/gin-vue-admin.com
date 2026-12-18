@@ -74,12 +74,22 @@
 
       </div>
 
-      <div class="flex items-center justify-between gap-4 flex-wrap pt-6 max-[860px]:flex-col max-[860px]:items-start">
+      <!-- 赞助商：随风云（云服务推广位） -->
+      <div class="pt-8 pb-7 border-b border-white/[0.08]">
+        <PartnerBanner tone="dark" />
+      </div>
+
+      <!-- 友情链接：仿万荷科技页脚样式（链接行 + 分割线 + 居中版权） -->
+      <div class="pt-6 pb-6 border-b border-white/[0.08]">
+        <FriendLinks tone="dark" />
+      </div>
+
+      <div class="flex flex-col items-center gap-3 pt-6 text-center">
         <p class="m-0 text-[13px] text-white/[0.45]">
           Copyright © 2020-{{ year }} Flipped-aurora Open Source Community ·
           <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener" class="text-white/[0.6] hover:text-white">鲁ICP备17040210号-2</a>
         </p>
-        <nav class="flex gap-5 flex-wrap">
+        <nav class="flex gap-5 flex-wrap justify-center">
           <a href="/terms" class="text-[13px] text-white/[0.55] hover:text-white">Terms of Service</a>
           <a href="/privacy" class="text-[13px] text-white/[0.55] hover:text-white">Privacy Policy</a>
           <a href="/refund" class="text-[13px] text-white/[0.55] hover:text-white">Refund Policy</a>
@@ -90,6 +100,9 @@
 </template>
 
 <script setup>
+import PartnerBanner from '../../PartnerBanner.vue'
+import FriendLinks from '../../FriendLinks.vue'
+
 const year = 2026
 
 const columns = [

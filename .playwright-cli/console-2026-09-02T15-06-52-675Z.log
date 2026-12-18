@@ -1,0 +1,6 @@
+[   11360ms] [LOG] [siteVisit] dev 环境仅打印，不上报：/ @ http://127.0.0.1:5173/.vitepress/theme/siteVisit.ts:11
+[   14492ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1/:0
+[  242852ms] [LOG] [siteVisit] dev 环境仅打印，不上报：/ @ http://127.0.0.1:5173/.vitepress/theme/siteVisit.ts:11
+[  245260ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1/:0
+[  712116ms] [LOG] [siteVisit] dev 环境仅打印，不上报：/ @ http://127.0.0.1:5173/.vitepress/theme/siteVisit.ts:11
+[  714463ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1/:0

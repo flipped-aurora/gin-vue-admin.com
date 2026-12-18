@@ -226,6 +226,21 @@ body.gva-nav-scrolled .VPNav .content {
     }
 }
 
+.gva-legal-footer {
+    padding: 32px 24px 0;
+}
+
+.gva-legal-footer__partner {
+    max-width: 660px;
+    margin: 0 auto;
+}
+
+.gva-legal-footer__friends {
+    display: flex;
+    justify-content: center;
+    padding: 20px 24px 0;
+}
+
 .gva-legal-footer-links {
     display: flex;
     justify-content: center;

@@ -21,6 +21,7 @@ export default defineConfig({
     lastUpdated: false,
     head: [
         ['link', {rel: 'icon', href: '/logo.png'}],
+        ['link', {rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/misans-webfont/misans-style.css'}],
         ['meta', {property: 'og:type', content: 'website'}],
         ['meta', {property: 'og:title', content: 'gin-vue-admin'}],
         ['meta', {property: 'og:image', content: ogImage}],
@@ -46,7 +47,11 @@ export default defineConfig({
     ],
 
     themeConfig: {
-        logo: '/logo.png',
+        logo: {
+            src: '/logo.png',
+            alt: 'Gin-Vue-Admin',
+            loading: 'lazy',
+        },
 
         returnToTopLabel: '返回顶部',
 
