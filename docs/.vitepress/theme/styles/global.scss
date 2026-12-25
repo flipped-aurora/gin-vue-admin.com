@@ -251,9 +251,56 @@ body.gva-nav-scrolled .VPNav .content {
     font-weight: 600;
 }
 
-/* 文档是全站首要导航入口，桌面与移动导航都保持品牌蓝强调。 */
+/* AI 桌面端（首项）右上角红色 new 角标 */
+.VPNavBarMenuLink[href^="/gva-harness"] {
+    padding-right: 26px !important;
+}
+.VPNavBarMenuLink[href^="/gva-harness"] > span {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    line-height: 1.2;
+}
+.VPNavBarMenuLink[href^="/gva-harness"] > span::after {
+    content: "new";
+    position: absolute;
+    top: -9px;
+    right: -22px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ff4d4f 0%, #ef4444 100%);
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.2px;
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.35);
+    pointer-events: none;
+    white-space: nowrap;
+}
+.VPNavScreenMenuLink[href^="/gva-harness"]::after {
+    content: "new";
+    display: inline-block;
+    vertical-align: top;
+    margin-left: 6px;
+    margin-top: -1px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ff4d4f 0%, #ef4444 100%);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0.2px;
+}
+
+/* 文档中心是全站首要导航入口，桌面与移动导航都保持品牌蓝强调。 */
 .VPNavBarMenuLink[href^="/guide/start-quickly/initialization"],
-.VPNavScreenMenuLink[href^="/guide/start-quickly/initialization"] {
+.VPNavScreenMenuLink[href^="/guide/start-quickly/initialization"],
+.VPNavBarMenuGroup:first-of-type > .button,
+.VPNavBarMenuGroup:first-of-type > .button .text,
+.VPNavScreenMenuGroup:first-of-type > .button,
+.VPNavScreenMenuGroup:first-of-type > .button .button-text {
     color: var(--gva-primary) !important;
     font-weight: 600;
 }
@@ -261,7 +308,17 @@ body.gva-nav-scrolled .VPNav .content {
 .VPNavBarMenuLink[href^="/guide/start-quickly/initialization"]:hover,
 .VPNavBarMenuLink[href^="/guide/start-quickly/initialization"]:focus-visible,
 .VPNavScreenMenuLink[href^="/guide/start-quickly/initialization"]:hover,
-.VPNavScreenMenuLink[href^="/guide/start-quickly/initialization"]:focus-visible {
+.VPNavScreenMenuLink[href^="/guide/start-quickly/initialization"]:focus-visible,
+.VPNavBarMenuGroup:first-of-type:hover > .button,
+.VPNavBarMenuGroup:first-of-type:hover > .button .text,
+.VPNavBarMenuGroup:first-of-type > .button:hover,
+.VPNavBarMenuGroup:first-of-type > .button:hover .text,
+.VPNavBarMenuGroup:first-of-type > .button:focus-visible,
+.VPNavBarMenuGroup:first-of-type > .button:focus-visible .text,
+.VPNavScreenMenuGroup:first-of-type > .button:hover,
+.VPNavScreenMenuGroup:first-of-type > .button:hover .button-text,
+.VPNavScreenMenuGroup:first-of-type > .button:focus-visible,
+.VPNavScreenMenuGroup:first-of-type > .button:focus-visible .button-text {
     color: var(--gva-primary-hover) !important;
 }
 
@@ -285,14 +342,16 @@ body.gva-nav-scrolled .VPNav .content {
     margin-left: 24px;
 }
 
-/* 七个文字入口并排时，平板收起搜索提示，保留搜索和主题菜单。 */
+/* 六个文字入口并排时，平板收起搜索提示并收紧间距，保留搜索、GitHub、多语言与主题菜单。 */
 @media (min-width: 768px) and (max-width: 1039px) {
-    .VPNavBar .VPNavBarSearch { padding-left: 12px; }
+    .VPNavBar .VPNavBarSearch { padding-left: 10px; }
     .VPNavBar .DocSearch-Button-Placeholder,
     .VPNavBar .DocSearch-Button-Keys { display: none; }
     .VPNavBar .DocSearch-Search-Icon { margin-right: 0; }
-    .VPNavBar .VPNavBarMenuLink { padding-inline: clamp(5px, calc(5vw - 35px), 12px); }
-    .VPNavBar .content-body > .gva-nav-extra { margin-left: 6px; }
+    .VPNavBar .VPNavBarMenuLink,
+    .VPNavBar .VPNavBarMenuGroup .button { padding-inline: clamp(5px, calc(5vw - 35px), 12px); }
+    .VPNavBar .content-body > .gva-nav-extra { margin-left: 6px; gap: 16px; }
+    .VPNavBar .content-body > .appearance { margin-left: 16px; }
 }
 @media (min-width: 768px) and (max-width: 859px) {
     .VPNavBar .wrapper { padding-inline: 14px; }
@@ -302,11 +361,6 @@ body.gva-nav-scrolled .VPNav .content {
     .VPNavBar .content-body { column-gap: 0; }
     .VPNavBar .content-body > .gva-nav-extra { margin-left: 0; gap: 18px; }
     .VPNavBar .DocSearch-Button { width: 36px; }
-}
-
-/* 去掉菜单文字旁的箭头，保留平板主题菜单的省略号。 */
-.VPNavBar .vpi-chevron-down {
-    display: none !important;
 }
 
 /* 移除 VitePress 外链 ↗ 箭头 —— 顶栏(header) 与 正文(.vp-doc) 全部去掉。

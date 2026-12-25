@@ -101,13 +101,20 @@ export default defineConfig({
 
 
         nav: [
-            {text: '文档', link: '/guide/start-quickly/initialization'},
-            {text: '更新日志', link: '/changelog'},
-            {text: '授权查询', link: '/empower/check'},
+            {text: 'AI 桌面端', link: '/gva-harness'},
+            {
+                text: '文档中心',
+                activeMatch: '^/(guide|changelog|empower)',
+                items: [
+                    {text: '文档', link: '/guide/start-quickly/initialization'},
+                    {text: '更新日志', link: '/changelog'},
+                    {text: '授权查询', link: '/empower/check'},
+                ]
+            },
             {text: '著 作 权', link: '/copyright.pdf', target: '_blank'},
             {text: '购买授权', link: 'https://plugin.gin-vue-admin.com/license'},
             {text: '插件市场', link: 'https://plugin.gin-vue-admin.com/#/layout/home'},
-            {text: 'gva接单', link: '/customize'},
+            {text: '定制开发', link: '/customize'},
             // 多语言 + GitHub 徽标（含 gitee/gitcode 镜像下拉）已改为自定义组件
             // theme/components/GithubNav.vue（顶栏 nav-bar-content-after 插槽）渲染。
         ],
