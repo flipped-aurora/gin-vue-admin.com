@@ -2,7 +2,7 @@
   <section class="gva-section !bg-[#F7F7F7] dark:!bg-[var(--gva-bg-alt)] !py-[40px] sm:!py-[48px] lg:!py-[56px] xl:!py-[64px]">
     <div class="gva-container">
       <!-- ============ 标题区 ============ -->
-      <div class="text-center max-w-[640px] mx-auto max-[859px]:max-w-[404px]">
+      <div data-reveal class="text-center max-w-[640px] mx-auto max-[859px]:max-w-[404px]">
 
         <!-- 移动端标题 -->
         <h2
@@ -34,14 +34,14 @@
       </div>
 
       <!-- ============ 移动端：权限表 ============ -->
-      <div class="mt-[22px] mx-auto max-w-[442px] min-[860px]:hidden">
+      <div data-reveal style="--reveal-delay: 90ms" class="mt-[22px] mx-auto max-w-[442px] min-[860px]:hidden">
         <div class="rounded-[16px] border border-[#E6E7EA] dark:border-[var(--gva-border)] bg-white dark:bg-[var(--gva-bg-dark-soft)] overflow-hidden">
           <div class="flex items-center justify-between px-[16px] py-[11px] border-b border-[#E6E7EA] dark:border-[var(--gva-border)]">
             <span class="font-bold text-[#080A0E] dark:text-[var(--gva-text-strong)] text-[14px]">GVA 权限配置</span>
             <span
               class="inline-flex items-center gap-[6px] text-[11.5px] font-semibold text-[#16A34A] bg-[rgba(22,163,74,0.1)] px-[10px] py-[4px] rounded-full"
             >
-              <i class="w-[6px] h-[6px] rounded-full bg-[#16A34A] not-italic"></i>统一管控中
+              <i class="gva-dot-ping-green w-[6px] h-[6px] rounded-full bg-[#16A34A] not-italic"></i>统一管控中
             </span>
           </div>
 
@@ -57,7 +57,7 @@
             v-for="r in roles"
             :key="r.name"
             class="grid grid-cols-[1.7fr_1fr_1fr] items-center px-[16px] py-[9px] border-b border-[#E6E7EA] dark:border-[var(--gva-border)] last:border-b-0"
-            :class="r.highlight ? 'bg-[#F2F6FE] dark:bg-[rgba(79,134,255,0.10)]' : ''"
+            :class="r.highlight ? 'gva-perm-agent-row bg-[#F2F6FE] dark:bg-[rgba(79,134,255,0.10)]' : ''"
           >
             <span class="flex items-center gap-[9px] min-w-0">
               <span
@@ -99,14 +99,14 @@
       </div>
 
       <!-- ============ 桌面端：权限表 ============ -->
-      <div class="mt-[26px] hidden min-[860px]:block">
+      <div data-reveal style="--reveal-delay: 90ms" class="mt-[26px] hidden min-[860px]:block">
         <div class="max-w-[940px] mx-auto rounded-[18px] border border-[#E6E7EA] dark:border-[var(--gva-border)] bg-white dark:bg-[var(--gva-bg-dark-soft)] overflow-hidden">
           <div class="flex items-center justify-between px-[24px] py-[13px] border-b border-[#E6E7EA] dark:border-[var(--gva-border)]">
             <span class="font-bold text-[#080A0E] dark:text-[var(--gva-text-strong)] text-[15px]">GVA 权限配置</span>
             <span
               class="inline-flex items-center gap-[7px] text-[12.5px] font-semibold text-[#16A34A] bg-[rgba(22,163,74,0.1)] px-[12px] py-[5px] rounded-full"
             >
-              <i class="w-[7px] h-[7px] rounded-full bg-[#16A34A] not-italic"></i>统一管控中
+              <i class="gva-dot-ping-green w-[7px] h-[7px] rounded-full bg-[#16A34A] not-italic"></i>统一管控中
             </span>
           </div>
 
@@ -124,7 +124,7 @@
             v-for="r in roles"
             :key="r.name"
             class="grid grid-cols-[1.6fr_0.85fr_1fr_1fr_1fr] items-center px-[24px] py-[11px] border-b border-[#E6E7EA] dark:border-[var(--gva-border)] last:border-b-0"
-            :class="r.highlight ? 'bg-[#F2F6FE] dark:bg-[rgba(79,134,255,0.10)]' : ''"
+            :class="r.highlight ? 'gva-perm-agent-row bg-[#F2F6FE] dark:bg-[rgba(79,134,255,0.10)]' : ''"
           >
             <span class="flex items-center gap-[11px] min-w-0">
               <span
@@ -177,7 +177,7 @@
       <!-- ============ 移动端：特性列表 + 链接 ============ -->
       <div class="mt-[22px] mx-auto max-w-[442px] min-[860px]:hidden">
         <ul class="flex flex-col gap-[14px]">
-          <li v-for="f in feats" :key="f.title">
+          <li v-for="(f, i) in feats" :key="f.title" data-reveal :style="{ '--reveal-delay': `${i * 80}ms` }">
             <span class="flex items-center gap-[8px] font-semibold text-[#050505] dark:text-[var(--gva-text-strong)] text-[14.5px]">
               <i class="w-[6px] h-[6px] rounded-full bg-[#2264F2] dark:bg-[var(--gva-primary)] not-italic shrink-0"></i>{{ f.title }}
             </span>
@@ -189,7 +189,7 @@
 
       <!-- ============ 桌面端：特性列表 ============ -->
       <div class="mt-[26px] hidden min-[860px]:grid max-w-[940px] mx-auto grid-cols-3 gap-x-[32px]">
-        <div v-for="f in feats" :key="f.title">
+        <div v-for="(f, i) in feats" :key="f.title" data-reveal :style="{ '--reveal-delay': `${i * 90}ms` }">
           <span class="flex items-center gap-[8px] font-semibold text-[#050505] dark:text-[var(--gva-text-strong)] text-[15px]">
             <i class="w-[7px] h-[7px] rounded-full bg-[#2264F2] dark:bg-[var(--gva-primary)] not-italic shrink-0"></i>{{ f.title }}
           </span>

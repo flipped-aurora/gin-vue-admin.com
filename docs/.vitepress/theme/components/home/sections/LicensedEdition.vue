@@ -4,7 +4,7 @@
     aria-labelledby="licensed-edition-title"
   >
     <div class="gva-container">
-      <div class="mb-14 text-center max-[859px]:mb-10">
+      <div data-reveal class="mb-14 text-center max-[859px]:mb-10">
         <p
           class="m-0 text-[14px] font-semibold leading-none text-[var(--gva-primary)]"
         >
@@ -27,7 +27,10 @@
         class="grid grid-cols-1 gap-6 min-[860px]:grid-cols-3 min-[1200px]:gap-8"
       >
         <article
-          class="group flex h-full min-w-0 flex-col rounded-[12px] border border-[var(--gva-border)] bg-[var(--gva-bg-base)] p-7 shadow-[var(--gva-shadow-sm)] transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-[2px] hover:border-[var(--gva-border-strong)] hover:shadow-[var(--gva-shadow)] max-[859px]:p-6"
+          data-reveal
+          data-spotlight
+          style="--reveal-delay: 0ms"
+          class="gva-spotlight-card group flex h-full min-w-0 flex-col rounded-[12px] border border-[var(--gva-border)] bg-[var(--gva-bg-base)] p-7 shadow-[var(--gva-shadow-sm)] transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-[4px] hover:border-[var(--gva-border-strong)] hover:shadow-[var(--gva-shadow)] max-[859px]:p-6"
         >
           <span
             class="mb-3 block select-none text-[48px] font-extrabold leading-none text-[var(--gva-primary-soft)]"
@@ -48,7 +51,10 @@
         </article>
 
         <article
-          class="group flex h-full min-w-0 flex-col rounded-[12px] border border-[var(--gva-border)] bg-[var(--gva-bg-base)] p-7 shadow-[var(--gva-shadow-sm)] transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-[2px] hover:border-[var(--gva-border-strong)] hover:shadow-[var(--gva-shadow)] max-[859px]:p-6"
+          data-reveal
+          data-spotlight
+          style="--reveal-delay: 100ms"
+          class="gva-spotlight-card group flex h-full min-w-0 flex-col rounded-[12px] border border-[var(--gva-border)] bg-[var(--gva-bg-base)] p-7 shadow-[var(--gva-shadow-sm)] transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-[4px] hover:border-[var(--gva-border-strong)] hover:shadow-[var(--gva-shadow)] max-[859px]:p-6"
         >
           <span
             class="mb-3 block select-none text-[48px] font-extrabold leading-none text-[var(--gva-primary-soft)]"
@@ -68,7 +74,10 @@
         </article>
 
         <article
-          class="group flex h-full min-w-0 flex-col rounded-[12px] border border-[var(--gva-border)] bg-[var(--gva-bg-base)] p-7 shadow-[var(--gva-shadow-sm)] transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-[2px] hover:border-[var(--gva-border-strong)] hover:shadow-[var(--gva-shadow)] max-[859px]:p-6"
+          data-reveal
+          data-spotlight
+          style="--reveal-delay: 200ms"
+          class="gva-spotlight-card group flex h-full min-w-0 flex-col rounded-[12px] border border-[var(--gva-border)] bg-[var(--gva-bg-base)] p-7 shadow-[var(--gva-shadow-sm)] transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-[4px] hover:border-[var(--gva-border-strong)] hover:shadow-[var(--gva-shadow)] max-[859px]:p-6"
         >
           <span
             class="mb-3 block select-none text-[48px] font-extrabold leading-none text-[var(--gva-primary-soft)]"
@@ -89,6 +98,8 @@
       </div>
 
       <div
+        data-reveal
+        style="--reveal-delay: 120ms"
         class="mt-8 flex items-center justify-between gap-8 border-t border-[var(--gva-border)] pt-8 max-[700px]:items-stretch max-[700px]:flex-col max-[700px]:gap-5"
       >
         <p

@@ -18,7 +18,9 @@
       >
         <!-- 左侧：终端 -->
         <div
+          data-reveal
           class="
+            gva-terminal-stage
             order-2
             mt-[18px]
             flex
@@ -150,7 +152,7 @@
                 min-[860px]:hidden
               "
             >
-              <p class="flex items-center gap-[9px] whitespace-nowrap">
+              <p class="gva-term-line flex items-center gap-[9px] whitespace-nowrap" style="--line-delay: 80ms">
                 <span class="text-[#85888d]">$</span>
                 <span class="font-semibold text-[#e8e8e8]">
                   gva user-list --page 1
@@ -159,12 +161,14 @@
 
               <p
                 class="
+                  gva-term-line
                   flex
                   items-center
                   gap-[9px]
                   whitespace-nowrap
                   text-[#a9aaae]
                 "
+                style="--line-delay: 170ms"
               >
                 <span class="w-[6px] shrink-0 text-[#6d7075]">›</span>
                 <span>Loading manifest</span>
@@ -172,12 +176,14 @@
 
               <p
                 class="
+                  gva-term-line
                   flex
                   items-center
                   gap-[9px]
                   whitespace-nowrap
                   text-[#a9aaae]
                 "
+                style="--line-delay: 250ms"
               >
                 <span class="w-[6px] shrink-0 text-[#6d7075]">›</span>
                 <span>GET /user/getUserList</span>
@@ -185,12 +191,14 @@
 
               <p
                 class="
+                  gva-term-line
                   flex
                   items-center
                   gap-[9px]
                   whitespace-nowrap
                   text-[#a9aaae]
                 "
+                style="--line-delay: 330ms"
               >
                 <span class="w-[6px] shrink-0 text-[#6d7075]">›</span>
                 <span>Auth · x-token</span>
@@ -198,6 +206,7 @@
 
               <p
                 class="
+                  gva-term-line
                   mt-[7px]
                   flex
                   items-center
@@ -205,6 +214,7 @@
                   whitespace-nowrap
                   text-[#528cff]
                 "
+                style="--line-delay: 430ms"
               >
                 <span class="w-[6px] shrink-0">✓</span>
 
@@ -213,7 +223,7 @@
                 </span>
               </p>
 
-              <p class="mt-[1px] whitespace-nowrap text-[#a9aaae]">
+              <p class="gva-term-line mt-[1px] whitespace-nowrap text-[#a9aaae]" style="--line-delay: 520ms">
                 Your agent now calls your APIs.
               </p>
             </div>
@@ -233,41 +243,41 @@
                 min-[860px]:text-[15px]
               "
             >
-              <p class="whitespace-pre text-[#8d8d8d]">
+              <p class="gva-term-line whitespace-pre text-[#8d8d8d]" style="--line-delay: 80ms">
                 ~ gva login --token eyJhbGci...
               </p>
 
-              <p class="whitespace-pre text-[#8d8d8d]">
+              <p class="gva-term-line whitespace-pre text-[#8d8d8d]" style="--line-delay: 160ms">
                 ~ gva --help
               </p>
 
               <p class="h-[1.85em]">&nbsp;</p>
 
-              <p class="whitespace-pre text-[#d2d2d2]">
+              <p class="gva-term-line whitespace-pre text-[#d2d2d2]" style="--line-delay: 260ms">
                 Loading embedded manifest...
               </p>
 
-              <p class="whitespace-pre text-[#d2d2d2]">
+              <p class="gva-term-line whitespace-pre text-[#d2d2d2]" style="--line-delay: 340ms">
                 Registering API commands...
               </p>
 
               <p class="h-[1.85em]">&nbsp;</p>
 
-              <p class="whitespace-pre text-[#4eb849]">
+              <p class="gva-term-line whitespace-pre text-[#4eb849]" style="--line-delay: 450ms">
                 ✓ Skill loaded: gva-cli
               </p>
 
-              <p class="whitespace-pre text-[#4eb849]">
+              <p class="gva-term-line whitespace-pre text-[#4eb849]" style="--line-delay: 540ms">
                 ✓ 12 commands ready: user-list, user-create,
               </p>
 
-              <p class="whitespace-pre pl-[4ch] text-[#4eb849]">
+              <p class="gva-term-line whitespace-pre pl-[4ch] text-[#4eb849]" style="--line-delay: 620ms">
                 role-update, menu-list, api-create...
               </p>
 
               <p class="h-[1.85em]">&nbsp;</p>
 
-              <p class="whitespace-pre text-[#5b9bf0]">
+              <p class="gva-term-line gva-trace-sweep gva-trace-sweep--blue -mx-2 rounded px-2 whitespace-pre text-[#5b9bf0]" style="--line-delay: 740ms">
                 Ready. Your AI agent now calls GVA APIs.
               </p>
 
@@ -317,6 +327,8 @@
 
         <!-- 右侧：文字 -->
         <div
+          data-reveal
+          style="--reveal-delay: 110ms"
           class="
             order-1
             flex
@@ -434,9 +446,11 @@
             "
           >
             <span
-              v-for="s in skills"
+              v-for="(s, idx) in skills"
               :key="s"
+              :style="{ animationDelay: `${idx * 0.28}s` }"
               class="
+                gva-chip-wave
                 rounded-lg
                 bg-[#EBF2FC] dark:bg-[var(--gva-primary-soft)]
                 px-3.5
@@ -454,6 +468,7 @@
           <!-- 链接 -->
           <a
             class="
+              gva-link-nudge
               mt-[15px]
               inline-flex
               w-fit
@@ -479,6 +494,7 @@
 
             <span
               class="
+                gva-nudge-icon
                 text-[14px]
                 leading-none
                 min-[860px]:text-[18px]

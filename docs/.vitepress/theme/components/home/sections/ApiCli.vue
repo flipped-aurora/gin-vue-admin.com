@@ -6,6 +6,7 @@
     <div class="gva-container">
       <!-- 标题区域 -->
       <div
+        data-reveal
         class="gva-head !mx-auto !max-w-none !text-center max-[859px]:!mx-auto max-[859px]:!w-full max-[859px]:!max-w-[404px]"
       >
 
@@ -45,8 +46,10 @@
         class="relative !mx-auto mt-[44px] flex !w-full !max-w-[404px] !list-none flex-col gap-[40px] !p-0 min-[860px]:hidden [&>li:last-child_.apicli\_\_mline]:hidden"
       >
         <li
-          v-for="s in steps"
+          v-for="(s, i) in steps"
           :key="s.title"
+          data-reveal
+          :style="{ '--reveal-delay': `${i * 80}ms` }"
           class="relative grid min-w-0 grid-cols-[64px_minmax(0,1fr)] items-start gap-x-[18px]"
         >
           <!-- 序号 + 连接线列 -->
@@ -87,6 +90,8 @@
         <li
           v-for="(s, i) in steps"
           :key="s.title"
+          data-reveal
+          :style="{ '--reveal-delay': `${i * 110}ms` }"
           class="apicli__step relative min-w-0 !px-0 text-center"
         >
           <!--
@@ -107,7 +112,8 @@
             中心放置蓝色菱形节点
           -->
           <span
-            class="apicli__dot absolute left-[78%] top-[134px] z-0 hidden h-px w-[44%] bg-[linear-gradient(90deg,rgba(34,100,242,0.04)_0%,rgba(34,100,242,0.28)_24%,rgba(34,100,242,0.28)_76%,rgba(34,100,242,0.04)_100%)] xl:block after:absolute after:left-1/2 after:top-1/2 after:h-[10px] after:w-[10px] after:-translate-x-1/2 after:-translate-y-1/2 after:rotate-45 after:bg-[#2264F2] dark:after:bg-[var(--gva-primary)] after:shadow-[0_0_12px_rgba(34,100,242,0.16)] after:content-['']"
+            class="apicli__dot gva-step-connector absolute left-[78%] top-[134px] z-0 hidden h-px w-[44%] bg-[linear-gradient(90deg,rgba(34,100,242,0.04)_0%,rgba(34,100,242,0.28)_24%,rgba(34,100,242,0.28)_76%,rgba(34,100,242,0.04)_100%)] xl:block after:absolute after:left-1/2 after:top-1/2 after:h-[10px] after:w-[10px] after:-translate-x-1/2 after:-translate-y-1/2 after:rotate-45 after:bg-[#2264F2] dark:after:bg-[var(--gva-primary)] after:shadow-[0_0_12px_rgba(34,100,242,0.16)] after:content-['']"
+            :class="`gva-step-connector--${i + 1}`"
           ></span>
 
           <!-- 标题向上压进数字渐隐区域 -->

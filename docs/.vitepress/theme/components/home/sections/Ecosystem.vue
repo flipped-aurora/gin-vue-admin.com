@@ -2,19 +2,19 @@
   <section class="gva-section gva-section--alt">
     <div class="gva-container">
       <div class="grid grid-cols-1 gap-8 min-[860px]:grid-cols-2 min-[860px]:items-center min-[860px]:gap-14">
-        <div>
+        <div data-reveal>
           <h2 class="text-[clamp(28px,3.6vw,40px)] leading-[1.18] font-bold tracking-[-0.02em] text-[var(--gva-text-strong)]">不只是框架，<br />是一个<span class="text-[var(--gva-primary)]">持续生长</span>的生态</h2>
           <p class="text-[clamp(14px,1.5vw,18px)] leading-[2] text-[var(--gva-text-body)] max-w-[820px] mt-[18px] mb-6 max-[860px]:font-light">
             论坛、支付、消息、存储、工作流……数百个官方与社区插件，让你像搭积木一样扩展系统能力。
           </p>
-          <a class="relative inline-flex items-center gap-2.5 pb-[13px] text-[16px] leading-none font-medium text-[#2264F2] dark:text-[var(--gva-primary)] after:content-[''] after:absolute after:left-0 after:bottom-0 after:w-full after:h-0.5 after:bg-[#2264F2] dark:after:bg-[var(--gva-primary)] max-[860px]:text-[14px]" href="https://plugin.gin-vue-admin.com/#/layout/home" target="_blank" rel="noopener">
+          <a class="gva-link-nudge relative inline-flex items-center gap-2.5 pb-[13px] text-[16px] leading-none font-medium text-[#2264F2] dark:text-[var(--gva-primary)] after:content-[''] after:absolute after:left-0 after:bottom-0 after:w-full after:h-0.5 after:bg-[#2264F2] dark:after:bg-[var(--gva-primary)] max-[860px]:text-[14px]" href="https://plugin.gin-vue-admin.com/#/layout/home" target="_blank" rel="noopener">
             逛逛插件市场
-            <img class="block w-3.5 h-3.5 object-contain" :src="arrRightIcon" alt="" aria-hidden="true" loading="lazy" />
+            <img class="gva-nudge-icon block w-3.5 h-3.5 object-contain" :src="arrRightIcon" alt="" aria-hidden="true" loading="lazy" />
           </a>
         </div>
 
         <!-- 右侧：插件市场官方推荐（5 推荐 + 4 热门），封面图卡片 -->
-        <div class="grid grid-cols-3 gap-3.5 max-[560px]:gap-2.5">
+        <div data-reveal style="--reveal-delay: 110ms" class="grid grid-cols-3 gap-3.5 max-[560px]:gap-2.5">
           <a
             v-for="p in plugins"
             :key="p.id"

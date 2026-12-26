@@ -55,6 +55,8 @@
 
         <!-- 移动端演示图 -->
         <div
+          data-reveal
+          style="--reveal-delay: 90ms"
           class="mt-[24px] overflow-hidden rounded-[14px] border border-[#dce2eb] dark:border-[var(--gva-border)] bg-[linear-gradient(180deg,#ffffff_0%,#fbfdff_100%)] dark:bg-[#0f1628] p-[20px] shadow-[0_16px_34px_-20px_rgba(23,43,77,0.34)]"
         >
           <!-- AI Agent 面板 -->
@@ -115,7 +117,7 @@
             ></span>
 
             <svg
-              class="h-[26px] w-[26px] shrink-0 text-[#2264F2] dark:text-[var(--gva-primary)]"
+              class="gva-arrow-flow-y h-[26px] w-[26px] shrink-0 text-[#2264F2] dark:text-[var(--gva-primary)]"
               viewBox="0 0 24 24"
               fill="none"
               aria-hidden="true"
@@ -147,7 +149,7 @@
               </span>
 
               <span
-                class="h-[8px] w-[8px] rounded-full bg-[#2264F2] dark:bg-[var(--gva-primary)] shadow-[0_0_7px_rgba(34,100,242,0.34)]"
+                class="gva-dot-ping-blue h-[8px] w-[8px] rounded-full bg-[#2264F2] dark:bg-[var(--gva-primary)] shadow-[0_0_7px_rgba(34,100,242,0.34)]"
               ></span>
             </div>
 
@@ -262,7 +264,7 @@
         class="hidden grid-cols-1 gap-12 min-[860px]:grid min-[860px]:grid-cols-[minmax(0,0.46fr)_minmax(0,1fr)] min-[860px]:items-center min-[860px]:gap-16"
       >
         <!-- ============ LEFT: text ============ -->
-        <div class="flex min-w-0 flex-col">
+        <div data-reveal class="flex min-w-0 flex-col">
           <h3
             class="text-[34px] font-extrabold leading-[1.22] tracking-tight text-[#1c1c1c] dark:text-[var(--gva-text-strong)] min-[860px]:text-[36px]"
           >
@@ -296,16 +298,18 @@
           </ul>
 
           <a
-            class="mt-9 inline-flex w-fit items-center gap-2.5 border-b-2 border-[#2264F2] dark:border-[var(--gva-primary)] pb-[3px] text-[16px] font-medium leading-none text-[#2264F2] dark:text-[var(--gva-primary)] transition-opacity hover:opacity-80"
+            class="gva-link-nudge mt-9 inline-flex w-fit items-center gap-2.5 border-b-2 border-[#2264F2] dark:border-[var(--gva-primary)] pb-[3px] text-[16px] font-medium leading-none text-[#2264F2] dark:text-[var(--gva-primary)] transition-opacity hover:opacity-80"
             href="/guide/server/ai-generate.html"
           >
             查看演示文档
-            <span class="text-[18px]">→</span>
+            <span class="gva-nudge-icon text-[18px]">→</span>
           </a>
         </div>
 
         <!-- ============ RIGHT: browser-window card ============ -->
         <div
+          data-reveal
+          style="--reveal-delay: 120ms"
           class="overflow-hidden rounded-2xl border border-[#e6e7ea] dark:border-[var(--gva-border)] bg-white dark:bg-[#0f1628] shadow-[0_30px_70px_-30px_rgba(20,30,60,0.28)]"
         >
           <!-- window title bar -->
@@ -452,7 +456,7 @@
             <div
               class="absolute left-[43%] top-1/2 hidden h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[#eceef2] dark:border-[var(--gva-border)] bg-white dark:bg-[#0f1628] shadow-[0_8px_24px_-6px_rgba(20,30,60,0.25)] min-[860px]:grid"
             >
-              <span class="text-[20px] font-semibold text-[#2264F2] dark:text-[var(--gva-primary)]">
+              <span class="gva-arrow-flow-x text-[20px] font-semibold text-[#2264F2] dark:text-[var(--gva-primary)]">
                 →
               </span>
             </div>

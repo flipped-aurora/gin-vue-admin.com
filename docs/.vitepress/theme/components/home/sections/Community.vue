@@ -1,7 +1,7 @@
 <template>
   <section class="gva-section">
     <div class="gva-container">
-      <div class="text-center mb-14 max-[860px]:mb-10">
+      <div data-reveal class="text-center mb-14 max-[860px]:mb-10">
         <h2 class="text-[clamp(28px,3.6vw,40px)] leading-[1.18] font-bold tracking-[-0.02em] text-[var(--gva-text-strong)] dark:text-[var(--gva-text-strong)]" style="margin-top: 16px">
           <span class="block"><span class="text-[var(--gva-primary)]">3 万+</span> 开发者</span>
           <span class="block">已经在用 GVA</span>
@@ -12,12 +12,12 @@
       </div>
 
       <!-- 数据四宫格：移动端 2x2 + 十字分割线 -->
-      <div class="relative grid grid-cols-4 gap-5 mb-[52px] max-[860px]:grid-cols-2">
+      <div ref="statsRef" data-reveal style="--reveal-delay: 80ms" class="relative grid grid-cols-4 gap-5 mb-[52px] max-[860px]:grid-cols-2">
         <div v-for="(s, i) in stats" :key="s.label" class="relative text-center py-[26px] px-3">
           <span
-            class="block text-[clamp(26px,3.2vw,36px)] font-extrabold tracking-[-0.02em]"
+            class="block text-[clamp(26px,3.2vw,36px)] font-extrabold tracking-[-0.02em] tabular-nums"
             :class="i === 0 ? 'text-[var(--gva-primary)]' : 'text-[var(--gva-text-strong)]'"
-          >{{ s.num }}</span>
+          >{{ displayNums[i] }}</span>
           <span class="block mt-2 text-[13.5px] text-[var(--gva-text-muted)]">{{ s.label }}</span>
           <span
             v-if="i < stats.length - 1"
@@ -31,6 +31,8 @@
 
       <!-- ─── 桌面端轮播（≥ 861px）：传送带式滑动 ─── -->
       <div
+        data-reveal
+        style="--reveal-delay: 140ms"
         class="hidden min-[861px]:block carousel-viewport"
         @mouseenter="pause"
         @mouseleave="resume"
@@ -65,6 +67,8 @@
 
       <!-- ─── 移动端轮播（≤ 860px）：单张全宽（保持不变）─── -->
       <div
+        data-reveal
+        style="--reveal-delay: 140ms"
         class="block min-[861px]:hidden carousel-track"
         @touchstart="onTouchStart"
         @touchend="onTouchEnd"
@@ -105,11 +109,36 @@
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 
 const stats = [
-  { num: '30,000+', label: 'GitHub Stars' },
-  { num: '5,800+', label: 'Forks' },
-  { num: '400+', label: '贡献者' },
-  { num: '200+', label: '生态插件' },
+  { num: '30,000+', target: 30000, suffix: '+', label: 'GitHub Stars' },
+  { num: '5,800+', target: 5800, suffix: '+', label: 'Forks' },
+  { num: '400+', target: 400, suffix: '+', label: '贡献者' },
+  { num: '200+', target: 200, suffix: '+', label: '生态插件' },
 ]
+
+const statsRef = ref(null)
+const displayNums = ref(stats.map((s) => s.num))
+let statsObserver = null
+let countRaf = null
+
+function startStatsCountUp() {
+  const durationMs = 1100
+  const startAt = performance.now()
+  const tick = (now) => {
+    const progress = Math.min((now - startAt) / durationMs, 1)
+    const eased = 1 - Math.pow(1 - progress, 3)
+    displayNums.value = stats.map((s) => {
+      const val = Math.round(s.target * eased)
+      return `${val.toLocaleString('en-US')}${s.suffix}`
+    })
+    if (progress < 1) {
+      countRaf = requestAnimationFrame(tick)
+    } else {
+      displayNums.value = stats.map((s) => s.num)
+      countRaf = null
+    }
+  }
+  countRaf = requestAnimationFrame(tick)
+}
 
 const testimonials = [
   { text: '从建模到上线，GVA 把重复劳动几乎全部自动化了，团队真正把精力放在业务上。', name: '李工', role: '后端负责人 · 某 SaaS 团队', color: '#2264F2' },
@@ -258,10 +287,26 @@ onMounted(() => {
   nextTick(measureStep)
   window.addEventListener('resize', measureStep)
   start()
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (!reduceMotion && 'IntersectionObserver' in window && statsRef.value) {
+    statsObserver = new IntersectionObserver(
+      (entries, observer) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          startStatsCountUp()
+          observer.disconnect()
+        }
+      },
+      { threshold: 0.25 }
+    )
+    statsObserver.observe(statsRef.value)
+  }
 })
 onUnmounted(() => {
   pause()
   clearTimeout(fallbackTimer)
+  if (statsObserver) statsObserver.disconnect()
+  if (countRaf) cancelAnimationFrame(countRaf)
   window.removeEventListener('resize', measureStep)
 })
 

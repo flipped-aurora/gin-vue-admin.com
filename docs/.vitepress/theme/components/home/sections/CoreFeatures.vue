@@ -2,7 +2,7 @@
   <section class="gva-section bg-white dark:bg-[var(--gva-bg-base)]">
     <div class="gva-container">
       <!-- 标题区 -->
-      <div class="mb-14 text-center max-[859px]:mb-10">
+      <div data-reveal class="mb-14 text-center max-[859px]:mb-10">
         <!-- UI 图中不显示原标签 -->
         <span class="hidden">核心功能</span>
 
@@ -32,7 +32,10 @@
           v-for="(demo, index) in demos"
           :key="demo.title"
           type="button"
-          class="group relative flex h-full w-full flex-col overflow-hidden rounded-[12px] borderd  bg-white dark:bg-[var(--gva-bg-dark-soft)] p-7 text-left [font:inherit] transition-[transform,border-color] duration-200 hover:-translate-y-[2px] hover:border-[#B7C2D2] dark:hover:border-[var(--gva-border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2264F2]/25 min-[860px]:min-h-[310px] max-[859px]:min-h-0 max-[859px]:rounded-[12px] max-[859px]:p-6"
+          data-reveal
+          data-spotlight
+          :style="{ '--reveal-delay': `${index * 100}ms` }"
+          class="gva-spotlight-card group relative flex h-full w-full flex-col overflow-hidden rounded-[12px] borderd  bg-white dark:bg-[var(--gva-bg-dark-soft)] p-7 text-left [font:inherit] transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-[4px] hover:border-[#B7C2D2] hover:shadow-[var(--gva-shadow)] dark:hover:border-[var(--gva-border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2264F2]/25 min-[860px]:min-h-[310px] max-[859px]:min-h-0 max-[859px]:rounded-[12px] max-[859px]:p-6"
           @click="openDemo(index)"
         >
           <!-- 淡蓝数字 -->
@@ -63,7 +66,7 @@
             试一下
 
             <img
-              class="block h-3.5 w-3.5 object-contain"
+              class="block h-3.5 w-3.5 object-contain transition-transform duration-200 group-hover:translate-x-[4px]"
               :src="arrRightIcon"
               alt=""
               aria-hidden="true"

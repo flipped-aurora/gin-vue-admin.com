@@ -2,7 +2,7 @@
   <section class="gva-section">
     <div class="gva-container">
       <!-- 标题区 -->
-      <div class="mb-[38px] text-center max-[859px]:mb-[28px]">
+      <div data-reveal class="mb-[38px] text-center max-[859px]:mb-[28px]">
         <!-- UI 图中不显示原标签 -->
         <span class="hidden">调用依赖</span>
 
@@ -24,7 +24,7 @@
         class="grid grid-cols-1 items-stretch gap-0 min-[860px]:grid-cols-[minmax(0,1fr)_116px_minmax(0,1fr)]"
       >
         <!-- 左侧：未使用 GVA -->
-        <div class="flex min-w-0 flex-col">
+        <div data-reveal style="--reveal-delay: 60ms" class="flex min-w-0 flex-col">
           <div
             class="flex h-full min-h-0 flex-col overflow-hidden rounded-[13px] border border-[#F6C9C5] dark:border-[rgba(239,81,72,0.30)] bg-[#FEF4F3] dark:bg-[rgba(239,81,72,0.08)]"
           >
@@ -33,7 +33,7 @@
               class="flex h-[48px] shrink-0 items-center gap-[10px] border-b border-[#F0D2CF] dark:border-[rgba(239,81,72,0.20)] bg-[#FEF4F3] dark:bg-[rgba(239,81,72,0.08)] px-[21px] max-[859px]:h-[42px] max-[859px]:px-[16px]"
             >
               <span
-                class="h-[11px] w-[11px] shrink-0 rounded-full bg-[#EF5148]"
+                class="gva-dot-ping-red h-[11px] w-[11px] shrink-0 rounded-full bg-[#EF5148]"
               ></span>
 
               <span
@@ -103,7 +103,7 @@ but no dependency defined
         </div>
 
         <!-- 右侧：使用 GVA CLI -->
-        <div class="flex min-w-0 flex-col">
+        <div data-reveal style="--reveal-delay: 180ms" class="flex min-w-0 flex-col">
           <div
             class="flex h-full min-h-0 flex-col overflow-hidden rounded-[13px] border border-[#BFEAD1] dark:border-[rgba(53,185,102,0.30)] bg-[#F4FCF7] dark:bg-[rgba(53,185,102,0.08)]"
           >
@@ -112,7 +112,7 @@ but no dependency defined
               class="flex h-[48px] shrink-0 items-center gap-[10px] border-b border-[#CFE9DA] dark:border-[rgba(53,185,102,0.20)] bg-[#F4FCF7] dark:bg-[rgba(53,185,102,0.08)] px-[21px] max-[859px]:h-[42px] max-[859px]:px-[16px]"
             >
               <span
-                class="h-[11px] w-[11px] shrink-0 rounded-full bg-[#35B966]"
+                class="gva-dot-ping-green h-[11px] w-[11px] shrink-0 rounded-full bg-[#35B966]"
               ></span>
 
               <span
@@ -167,7 +167,7 @@ Step 2 → createOrder({
 
             <!-- 右侧结果栏 -->
             <div
-              class="flex h-[52px] shrink-0 items-center justify-center border-t border-[#CFE9DA] dark:border-[rgba(53,185,102,0.20)] bg-[#F4FCF7] dark:bg-[rgba(53,185,102,0.08)] text-[14px] font-semibold text-[#34B765] max-[859px]:h-[40px]"
+              class="gva-trace-sweep flex h-[52px] shrink-0 items-center justify-center border-t border-[#CFE9DA] dark:border-[rgba(53,185,102,0.20)] bg-[#F4FCF7] dark:bg-[rgba(53,185,102,0.08)] text-[14px] font-semibold text-[#34B765] max-[859px]:h-[40px]"
             >
               调用成功
             </div>
@@ -176,7 +176,7 @@ Step 2 → createOrder({
       </div>
 
       <!-- 底部链接 -->
-      <div class="mt-[36px] text-center max-[859px]:mt-[22px]">
+      <div data-reveal style="--reveal-delay: 220ms" class="mt-[36px] text-center max-[859px]:mt-[22px]">
         <a
           class="group inline-flex items-center gap-[9px] border-b-2 border-[var(--gva-primary)] pb-[5px] text-[15px] font-semibold leading-none text-[var(--gva-primary)] transition-opacity hover:opacity-80 max-[859px]:text-[14px]"
           href="/guide/server/ai-scenario.html"
