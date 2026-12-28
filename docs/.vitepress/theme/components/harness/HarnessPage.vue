@@ -1,24 +1,30 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { DOWNLOAD_OPTIONS, triggerDownload } from './download.mjs'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import {
+  DEFAULT_DOWNLOAD_SOURCE,
+  DOWNLOAD_OPTIONS,
+  DOWNLOAD_SOURCES,
+  RELEASES_PAGE_URL,
+  detectPlatformKey,
+  resolveDownloadUrl,
+  triggerDownload
+} from './download.mjs'
 import { showToast, toastState } from './toast.mjs'
 
 const fullText = '统计本月各渠道订单成交额，看看最近的趋势。'
 
-const appTabs = [
-  { key: 'chat', label: '业务对话', icon: 'chat' },
-  { key: 'capabilities', label: '能力目录', icon: 'grid', badge: 'MCP' },
-  { key: 'skills', label: '技能与插件', icon: 'layers', badge: '扩展' },
-  { key: 'schedule', label: '定时巡检', icon: 'clock', badge: '计划' },
-  { key: 'audit', label: '审批与审计', icon: 'shield', dynamicBadge: true }
-]
-
 const appTabTitles = {
   chat: '本月渠道成交额汇总',
-  capabilities: '角色能力目录',
+  dashboard: '营收与订单总览',
   skills: '技能与插件中心',
-  schedule: '定时巡检计划',
+  schedule: '定时任务',
+  capabilities: '角色能力目录',
   audit: '审批与审计日志'
+}
+
+const moreTabLabels = {
+  capabilities: '角色能力目录',
+  audit: '审批与审计'
 }
 
 const modelTags = ['DeepSeek', '通义千问', 'OpenAI', 'Anthropic', 'Gemini', 'Ollama', 'OpenRouter', 'NewAPI']
@@ -30,17 +36,29 @@ const scenarioList = [
 
 const activeAppTab = ref('chat')
 const appViewTitle = ref(appTabTitles.chat)
-const dlMenuOpen = ref(false)
-const dlWrapRef = ref(null)
+const moreMenuOpen = ref(false)
+const moreMenuRef = ref(null)
+const activeMoreLabel = computed(() => moreTabLabels[activeAppTab.value] || '')
+const openDlSource = ref(null)
+const dlActionsRef = ref(null)
+const detectedPlatformKey = ref('')
+const detectedPlatformLabel = computed(() => {
+  const found = DOWNLOAD_OPTIONS.find((opt) => opt.key === detectedPlatformKey.value)
+  return found ? `${found.label} ${found.sub}` : ''
+})
 
 const approvalStatus = ref('pending')
 const sideAuditBadge = ref('待审')
 const dynamicAudit = ref(null)
+const approvalTechOpen = ref(false)
+const traceExpanded = ref(false)
+const demoStreaming = ref(false)
 
 const demoTypedTextRef = ref(null)
 const demoCaretRef = ref(null)
 const demoSteps = ref([])
 const appWindowRef = ref(null)
+const appBodyRef = ref(null)
 const rootRef = ref(null)
 
 const activeScenario = ref('query')
@@ -60,37 +78,63 @@ function setDemoSteps(el) {
   if (el && !demoSteps.value.includes(el)) demoSteps.value.push(el)
 }
 
-function onDownload(key) {
+function getDownloadHref(key, source = DEFAULT_DOWNLOAD_SOURCE) {
+  return resolveDownloadUrl(key, {
+    source,
+    platformKey: detectedPlatformKey.value
+  })
+}
+
+function onDownload(key, source = DEFAULT_DOWNLOAD_SOURCE) {
+  const sourceMeta = DOWNLOAD_SOURCES[source] || DOWNLOAD_SOURCES[DEFAULT_DOWNLOAD_SOURCE]
   const ok = triggerDownload(key, {
+    source,
+    platformKey: detectedPlatformKey.value,
     onEmpty: () => showToast('下载安装包即将开放，敬请期待')
   })
-  if (ok) dlMenuOpen.value = false
+  if (ok) {
+    openDlSource.value = null
+    showToast(`正在通过${sourceMeta.label}开始下载`)
+  }
 }
 
-function onDefaultDownload(e) {
+function onDefaultDownload(e, source = DEFAULT_DOWNLOAD_SOURCE) {
   e.preventDefault()
-  onDownload('default')
+  onDownload('default', source)
 }
 
-function onToggleDl(e) {
+function onToggleDl(e, source = DEFAULT_DOWNLOAD_SOURCE) {
   e.stopPropagation()
-  dlMenuOpen.value = !dlMenuOpen.value
+  openDlSource.value = openDlSource.value === source ? null : source
 }
 
 function onGlobalClick(e) {
-  if (!dlWrapRef.value || !dlWrapRef.value.contains(e.target)) {
-    dlMenuOpen.value = false
+  if (!dlActionsRef.value || !dlActionsRef.value.contains(e.target)) {
+    openDlSource.value = null
+  }
+  if (!moreMenuRef.value || !moreMenuRef.value.contains(e.target)) {
+    moreMenuOpen.value = false
   }
 }
 
 function onGlobalKeydown(e) {
-  if (e.key === 'Escape') dlMenuOpen.value = false
+  if (e.key === 'Escape') {
+    openDlSource.value = null
+    moreMenuOpen.value = false
+  }
 }
 
 function switchAppTab(key) {
   activeAppTab.value = key
   appViewTitle.value = appTabTitles[key] || 'GVA Harness'
+  moreMenuOpen.value = false
+  if (appBodyRef.value) appBodyRef.value.scrollTop = 0
   stopDemo(true)
+}
+
+function toggleMoreMenu(e) {
+  e.stopPropagation()
+  moreMenuOpen.value = !moreMenuOpen.value
 }
 
 function appendAuditResult(text, ok) {
@@ -119,8 +163,14 @@ function resetApproval() {
   dynamicAudit.value = null
 }
 
+function onApprovalFeedbackHint() {
+  userInteractedAt = Date.now()
+  stopDemo()
+  showToast('桌面端支持填写修改意见后退回 AI 自动重做参数')
+}
+
 function onMockSend() {
-  showToast('界面预览演示：审批卡片可直接点击体验')
+  showToast('界面预览演示：审批卡片与技术参数均可直接点击体验')
 }
 
 function activateScenario(key, focus = false) {
@@ -150,6 +200,7 @@ function later(fn, ms) {
 function resetDemoVisuals() {
   clearCycleTimers()
   demoRunning = false
+  demoStreaming.value = false
   if (appWindowRef.value) appWindowRef.value.classList.remove('is-cycling')
   demoSteps.value.forEach((el) => {
     el.style.opacity = ''
@@ -162,6 +213,7 @@ function resetDemoVisuals() {
 function finishDemo() {
   clearCycleTimers()
   demoRunning = false
+  demoStreaming.value = false
   if (demoCaretRef.value) demoCaretRef.value.hidden = true
 }
 
@@ -172,6 +224,7 @@ function runDemoSequence() {
   if (Date.now() - userInteractedAt < 30000) return
 
   demoRunning = true
+  demoStreaming.value = false
   win.classList.add('is-cycling')
   demoSteps.value.forEach((el) => {
     el.style.opacity = '0'
@@ -199,15 +252,19 @@ function runDemoSequence() {
             el.style.opacity = '1'
             el.style.transform = 'translateY(0)'
             if (stepIdx === 0) {
+              demoStreaming.value = true
               win.querySelectorAll('.bar-fill').forEach((b) => {
                 b.style.animation = 'none'
                 void b.offsetWidth
                 b.style.animation = ''
               })
+              later(() => {
+                demoStreaming.value = false
+              }, 1750)
             }
-          }, stepIdx * 850)
+          }, stepIdx * 920)
         })
-        later(finishDemo, demoSteps.value.length * 850 + 1600)
+        later(finishDemo, demoSteps.value.length * 920 + 1800)
       }
     }
     typeNext()
@@ -241,11 +298,15 @@ onMounted(() => {
     document.removeEventListener('keydown', onGlobalKeydown)
   })
 
+  void detectPlatformKey().then((key) => {
+    if (key) detectedPlatformKey.value = key
+  })
+
   // 离开首屏或滚动时关闭下载下拉，避免菜单悬浮在页面其他区域上方
   let lastY = window.scrollY
   const onWinScroll = () => {
     if (Math.abs(window.scrollY - lastY) > 40) {
-      dlMenuOpen.value = false
+      openDlSource.value = null
       lastY = window.scrollY
     }
   }
@@ -328,175 +389,636 @@ onBeforeUnmount(() => {
           原生读懂角色权限与业务接口<br>
           连上 <strong>GVA MCP</strong>，查数改单开口即办，关键操作由你拍板
         </p>
-        <div class="hero-actions fade-up-d2">
-          <div ref="dlWrapRef" class="dl-wrap" :class="{ 'is-open': dlMenuOpen }">
-            <a class="btn btn-primary dl-main" href="" @click="onDefaultDownload">下载桌面端</a>
+        <div ref="dlActionsRef" class="hero-actions fade-up-d2">
+          <!-- 默认入口：国内镜像源 -->
+          <div class="dl-wrap" :class="{ 'is-open': openDlSource === 'cn' }">
+            <a
+              class="btn btn-primary dl-main"
+              :href="getDownloadHref('default', 'cn')"
+              @click="onDefaultDownload($event, 'cn')"
+            >
+              <span>下载桌面端</span>
+              <span class="dl-source-pill">国内镜像</span>
+            </a>
             <button
               type="button"
               class="dl-toggle"
-              aria-label="选择操作系统版本"
-              :aria-expanded="String(dlMenuOpen)"
-              @click="onToggleDl"
+              aria-label="选择国内镜像源系统版本"
+              :aria-expanded="String(openDlSource === 'cn')"
+              @click="onToggleDl($event, 'cn')"
             >
               <svg class="od-icon" style="--od-icon-size:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
-            <div v-show="dlMenuOpen" class="dl-menu">
+            <div v-show="openDlSource === 'cn'" class="dl-menu">
+              <div class="dl-menu-head">国内镜像源 · 选择系统版本</div>
               <a
                 v-for="opt in DOWNLOAD_OPTIONS"
-                :key="opt.key"
-                href=""
-                @click.prevent="onDownload(opt.key); dlMenuOpen = false"
+                :key="`cn-${opt.key}`"
+                :href="getDownloadHref(opt.key, 'cn')"
+                @click.prevent="onDownload(opt.key, 'cn')"
               >
-                <span>{{ opt.label }}</span><span class="dl-item-sub">{{ opt.sub }}</span>
+                <span class="dl-item-left">
+                  <span>{{ opt.label }}</span>
+                  <span v-if="detectedPlatformKey === opt.key" class="dl-rec-tag">推荐</span>
+                </span>
+                <span class="dl-item-sub">{{ opt.sub }}</span>
+              </a>
+              <div class="dl-menu-sep" aria-hidden="true"></div>
+              <a
+                class="dl-menu-foot"
+                :href="DOWNLOAD_SOURCES.cn.pageUrl"
+                target="_blank"
+                rel="noopener"
+                @click="openDlSource = null"
+              >
+                <span>全部版本与校验页</span>
+                <svg class="od-icon" style="--od-icon-size:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
+              </a>
+            </div>
+          </div>
+
+          <!-- 可选入口：国外源地址（GitHub Releases） -->
+          <div class="dl-wrap is-secondary" :class="{ 'is-open': openDlSource === 'global' }">
+            <a
+              class="btn btn-secondary dl-main"
+              :href="getDownloadHref('default', 'global')"
+              @click="onDefaultDownload($event, 'global')"
+            >
+              <span>国外源下载</span>
+              <span class="dl-source-pill is-subtle">GitHub</span>
+            </a>
+            <button
+              type="button"
+              class="dl-toggle is-secondary"
+              aria-label="选择国外源系统版本"
+              :aria-expanded="String(openDlSource === 'global')"
+              @click="onToggleDl($event, 'global')"
+            >
+              <svg class="od-icon" style="--od-icon-size:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div v-show="openDlSource === 'global'" class="dl-menu dl-menu-right">
+              <div class="dl-menu-head">国外源（GitHub）· 选择系统版本</div>
+              <a
+                v-for="opt in DOWNLOAD_OPTIONS"
+                :key="`global-${opt.key}`"
+                :href="getDownloadHref(opt.key, 'global')"
+                @click.prevent="onDownload(opt.key, 'global')"
+              >
+                <span class="dl-item-left">
+                  <span>{{ opt.label }}</span>
+                  <span v-if="detectedPlatformKey === opt.key" class="dl-rec-tag">推荐</span>
+                </span>
+                <span class="dl-item-sub">{{ opt.sub }}</span>
+              </a>
+              <div class="dl-menu-sep" aria-hidden="true"></div>
+              <a
+                class="dl-menu-foot"
+                :href="DOWNLOAD_SOURCES.global.pageUrl"
+                target="_blank"
+                rel="noopener"
+                @click="openDlSource = null"
+              >
+                <span>打开发布页（GitHub 源）</span>
+                <svg class="od-icon" style="--od-icon-size:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
               </a>
             </div>
           </div>
         </div>
         <div class="hero-meta fade-up-d2">
           <span>支持 macOS · Windows · Linux</span>
+          <span v-if="detectedPlatformLabel">当前识别：{{ detectedPlatformLabel }}</span>
+          <a class="hero-meta-link" :href="RELEASES_PAGE_URL" target="_blank" rel="noopener">
+            完整下载页与 SHA256 校验
+            <svg class="od-icon" style="--od-icon-size:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
+          </a>
         </div>
       </div>
 
-      <!-- Hero 高保真桌面端预览 -->
+      <!-- Hero 高保真桌面端预览（同步最新 GVA Harness 桌面端 UI） -->
       <div class="preview-stage fade-up-d2">
         <div ref="appWindowRef" class="app-window" role="region" aria-label="GVA Harness 桌面端界面预览">
-          <div class="win-titlebar">
-            <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
-            <span class="win-title">GVA Harness — Official Desktop Client</span>
-            <span class="win-title">v0.1 · MCP</span>
-          </div>
-
           <aside class="app-sidebar" aria-label="桌面端功能导航">
-            <div class="od-row" style="--od-gap:8px;padding:0 8px">
-              <img src="/logo.png" width="24" height="24" alt="" style="object-fit:contain">
-              <strong style="font-size:13.5px;color:#eef3fc;font-weight:600">GVA Harness</strong>
+            <!-- macOS hiddenInset 原生红黄绿窗口控制点 -->
+            <div class="mac-traffic" aria-hidden="true"><i></i><i></i><i></i></div>
+
+            <div class="h-brand">
+              <div class="h-brand-mark">
+                <img src="/logo.png" width="24" height="24" alt="" class="h-brand-logo">
+              </div>
+              <div class="h-brand-copy">
+                <div class="h-brand-title">GVA Harness</div>
+                <div class="h-brand-sub">智能业务操作桌面端</div>
+              </div>
             </div>
-            <div class="side-section">
-              <div class="side-group-label">工作台</div>
-              <nav class="side-nav">
+
+            <nav class="side-nav">
+              <!-- 1. AI 对话工作台 -->
+              <button
+                type="button"
+                class="side-btn"
+                :class="{ 'is-active': activeAppTab === 'chat' }"
+                @click="switchAppTab('chat')"
+              >
+                <span class="side-btn-left">
+                  <svg class="od-icon" style="--od-icon-size:15px" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4.5 3h9A2.25 2.25 0 0 1 15.75 5.25v5.5A2.25 2.25 0 0 1 13.5 13H7.4l-2.85 2.35a.45.45 0 0 1-.74-.35V13h-.06A1.5 1.5 0 0 1 2.25 11.5v-6.25A2.25 2.25 0 0 1 4.5 3Z"/>
+                    <path d="M9 5.85c.2 1.15.65 1.6 1.8 1.8-1.15.2-1.6.65-1.8 1.8-.2-1.15-.65-1.6-1.8-1.8 1.15-.2 1.6-.65 1.8-1.8Z" stroke-width="1.15"/>
+                  </svg>
+                  <span>AI 对话工作台</span>
+                </span>
+                <span v-if="approvalStatus === 'pending'" class="side-pill is-warn">{{ sideAuditBadge }}</span>
+                <span v-else class="side-new-hint" aria-hidden="true">
+                  <svg class="od-icon" style="--od-icon-size:11px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                </span>
+              </button>
+
+              <!-- 2. 业务驾驶舱 Beta + 快捷看板 -->
+              <button
+                type="button"
+                class="side-btn"
+                :class="{ 'is-active': activeAppTab === 'dashboard' }"
+                @click="switchAppTab('dashboard')"
+              >
+                <span class="side-btn-left">
+                  <svg class="od-icon" style="--od-icon-size:15px" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="9" cy="9" r="6.5"/>
+                    <circle cx="9" cy="9" r="1.65" stroke-width="1.3"/>
+                    <path d="M2.6 8.05 7.4 8.75M15.4 8.05 10.6 8.75M9 10.65V15.5"/>
+                  </svg>
+                  <span>业务驾驶舱</span>
+                  <span class="nav-beta-tag">Beta</span>
+                </span>
+                <span class="side-pill">2</span>
+              </button>
+              <div class="side-dash-list">
                 <button
-                  v-for="tab in appTabs"
-                  :key="tab.key"
+                  type="button"
+                  class="side-dash-item"
+                  :class="{ 'is-active': activeAppTab === 'dashboard' }"
+                  @click="switchAppTab('dashboard')"
+                >
+                  <span class="side-dash-dot" aria-hidden="true"></span>
+                  <span class="side-dash-name">营收与订单总览</span>
+                  <svg class="od-icon side-dash-star" style="--od-icon-size:10px" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </button>
+              </div>
+
+              <!-- 3. 技能与插件 -->
+              <button
+                type="button"
+                class="side-btn"
+                :class="{ 'is-active': activeAppTab === 'skills' }"
+                @click="switchAppTab('skills')"
+              >
+                <span class="side-btn-left">
+                  <svg class="od-icon" style="--od-icon-size:15px" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+                    <rect x="2.5" y="2.75" width="5.25" height="5.25" rx="1.4"/>
+                    <rect x="2.5" y="9.75" width="5.25" height="5.25" rx="1.4"/>
+                    <rect x="9.75" y="9.75" width="5.25" height="5.25" rx="1.4"/>
+                    <rect x="10.4" y="2.65" width="4.4" height="4.4" rx="1.15" transform="rotate(45 12.6 4.85)" stroke-width="1.3"/>
+                  </svg>
+                  <span>技能与插件</span>
+                </span>
+                <span class="side-pill">6</span>
+              </button>
+
+              <!-- 4. 定时任务 -->
+              <button
+                type="button"
+                class="side-btn"
+                :class="{ 'is-active': activeAppTab === 'schedule' }"
+                @click="switchAppTab('schedule')"
+              >
+                <span class="side-btn-left">
+                  <svg class="od-icon" style="--od-icon-size:15px" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M15.25 9a6.25 6.25 0 1 1-1.61-4.18"/>
+                    <path d="M14.1 2.7v2.35h-2.35" stroke-width="1.3"/>
+                    <path d="M9 5.75V9l2.15 1.4"/>
+                  </svg>
+                  <span>定时任务</span>
+                </span>
+                <span class="side-pill">3</span>
+              </button>
+
+              <!-- 5. 更多（浮层菜单：角色能力目录 / 审批与审计） -->
+              <div ref="moreMenuRef" class="nav-more-wrap">
+                <button
                   type="button"
                   class="side-btn"
-                  :class="{ 'is-active': activeAppTab === tab.key }"
-                  @click="switchAppTab(tab.key)"
+                  :class="{ 'is-active': activeMoreLabel !== '' }"
+                  :aria-expanded="String(moreMenuOpen)"
+                  @click="toggleMoreMenu"
                 >
                   <span class="side-btn-left">
-                    <svg v-if="tab.icon === 'chat'" class="od-icon" style="--od-icon-size:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                    <svg v-else-if="tab.icon === 'grid'" class="od-icon" style="--od-icon-size:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-                    <svg v-else-if="tab.icon === 'layers'" class="od-icon" style="--od-icon-size:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 7l10 4 10-4-10-4Z"/><path d="m2 17 10 4 10-4M2 12l10 4 10-4"/></svg>
-                    <svg v-else-if="tab.icon === 'clock'" class="od-icon" style="--od-icon-size:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                    <svg v-else class="od-icon" style="--od-icon-size:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    <span>{{ tab.label }}</span>
+                    <svg class="od-icon" style="--od-icon-size:15px" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+                      <circle cx="4.5" cy="9" r="1.25"/><circle cx="9" cy="9" r="1.25"/><circle cx="13.5" cy="9" r="1.25"/>
+                    </svg>
+                    <span>更多</span>
                   </span>
-                  <span v-if="tab.dynamicBadge" class="side-pill is-warn">{{ sideAuditBadge }}</span>
-                  <span v-else-if="tab.badge" class="side-pill">{{ tab.badge }}</span>
+                  <span class="side-btn-right">
+                    <span v-if="activeMoreLabel" class="nav-more-active-label">{{ activeMoreLabel }}</span>
+                    <svg class="od-icon nav-more-chev" :class="{ open: moreMenuOpen }" style="--od-icon-size:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </span>
                 </button>
-              </nav>
+
+                <div v-show="moreMenuOpen" class="nav-more-popover" role="menu" aria-label="更多功能">
+                  <div class="nav-more-pop-head">更多功能</div>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    class="side-btn"
+                    :class="{ 'is-active': activeAppTab === 'capabilities' }"
+                    @click="switchAppTab('capabilities')"
+                  >
+                    <span class="side-btn-left">
+                      <svg class="od-icon" style="--od-icon-size:15px" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9 2.4 15.4 5.75 9 9.1 2.6 5.75 9 2.4Z"/>
+                        <path d="M2.6 9.05 9 12.4l6.4-3.35"/>
+                        <path d="M2.6 12.2 9 15.55l6.4-3.35"/>
+                      </svg>
+                      <span>角色能力目录</span>
+                    </span>
+                    <span class="side-pill">24</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    class="side-btn"
+                    :class="{ 'is-active': activeAppTab === 'audit' }"
+                    @click="switchAppTab('audit')"
+                  >
+                    <span class="side-btn-left">
+                      <svg class="od-icon" style="--od-icon-size:15px" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9 2.25 14.75 4.4v4.35c0 3.45-2.42 5.95-5.75 7-3.33-1.05-5.75-3.55-5.75-7V4.4L9 2.25Z"/>
+                        <path d="m6.55 8.95 1.7 1.7 3.3-3.45"/>
+                      </svg>
+                      <span>审批与审计</span>
+                    </span>
+                    <span class="side-btn-right">
+                      <span class="side-pill is-warn">{{ sideAuditBadge }}</span>
+                      <span class="side-pill">22</span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </nav>
+
+            <div class="side-rule" aria-hidden="true"></div>
+
+            <!-- 项目 → 对话二级工作区树 -->
+            <div class="side-section side-conv-section">
+              <div class="side-conv-head">
+                <span class="side-conv-head-left">
+                  <svg class="od-icon" style="--od-icon-size:11px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  <span>项目与对话</span>
+                  <span class="side-conv-count">1</span>
+                </span>
+                <span class="side-conv-actions" aria-hidden="true">
+                  <svg class="od-icon" style="--od-icon-size:11px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                  <svg class="od-icon" style="--od-icon-size:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                </span>
+              </div>
+              <div class="h-project-row">
+                <svg class="od-icon h-proj-chev" style="--od-icon-size:11px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                <svg class="od-icon h-proj-folder" style="--od-icon-size:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>
+                <span class="h-proj-name">默认项目</span>
+                <span class="h-proj-count">3</span>
+              </div>
+              <div class="h-project-children">
+                <div class="conv-item" :class="{ 'is-current': activeAppTab === 'chat' }" @click="switchAppTab('chat')">
+                  <span v-if="demoStreaming" class="conv-live-dot" aria-hidden="true"></span>
+                  <span class="conv-title">本月渠道成交额汇总</span>
+                  <span class="conv-time">刚刚</span>
+                </div>
+                <div class="conv-item">
+                  <span class="conv-title">异常订单标记跟进</span>
+                  <span class="conv-time">12m</span>
+                </div>
+                <div class="conv-item">
+                  <span class="conv-title">每周权限变更巡检</span>
+                  <span class="conv-time">昨天</span>
+                </div>
+              </div>
             </div>
 
-            <div class="side-section">
-              <div class="side-group-label">对话历史</div>
-              <div class="conv-item is-current">本月渠道成交额汇总</div>
-              <div class="conv-item">异常订单标记跟进</div>
-              <div class="conv-item">每周权限变更巡检</div>
-            </div>
-
-            <div class="side-status">
-              <div class="mcp-line"><span class="dot"></span>GVA MCP 已连接</div>
-              <div class="mcp-url">127.0.0.1:8889/mcp</div>
-              <div style="color:#9fb3d9;font-size:11px">角色权限已同步 · Casbin</div>
+            <!-- 左下角：账号与设置触发器（绿点代表 GVA + MCP 均在线） -->
+            <div class="side-account-footer">
+              <div class="h-account-trigger">
+                <div class="h-account-avatar-wrap">
+                  <div class="h-account-avatar">A</div>
+                  <span class="h-account-dot ok" title="GVA MCP 引擎已连接" aria-hidden="true"></span>
+                </div>
+                <div class="h-account-info">
+                  <div class="h-account-name">超级管理员</div>
+                  <div class="h-account-sub">@admin · 超级管理员</div>
+                </div>
+                <svg class="od-icon h-account-chev" style="--od-icon-size:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+              </div>
             </div>
           </aside>
 
           <div class="app-main">
             <div class="app-topbar">
-              <div class="topbar-title">
-                <span>{{ appViewTitle }}</span>
-                <span class="env-chip">本地环境</span>
+              <div class="topbar-left">
+                <div class="top-icon-group" aria-hidden="true">
+                  <span class="top-icon-solo">
+                    <svg class="od-icon" style="--od-icon-size:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+                  </span>
+                  <span class="top-icon-solo">
+                    <svg class="od-icon" style="--od-icon-size:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                  </span>
+                </div>
+                <div v-if="activeAppTab === 'chat'" class="topbar-title">
+                  <span>{{ appViewTitle }}</span>
+                </div>
               </div>
               <div class="topbar-tools">
-                <span class="tool-chip">一键进后台</span>
-                <span class="tool-chip blue">DeepSeek · 思考强度可调</span>
+                <span class="top-env-trigger">
+                  <span class="dot ok"></span>
+                  <span>本地环境</span>
+                  <svg class="od-icon" style="--od-icon-size:11px;color:var(--h-fg-3)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </span>
+                <span class="top-actions-sep" aria-hidden="true"></span>
+                <span class="top-icon-solo is-accent" title="一键免登进入 GVA 后台">
+                  <svg class="od-icon" style="--od-icon-size:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+                </span>
+                <span class="top-icon-solo" title="数据总结视图">
+                  <svg class="od-icon" style="--od-icon-size:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                </span>
+                <span class="top-icon-solo" title="右侧浏览器分屏">
+                  <svg class="od-icon" style="--od-icon-size:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg>
+                </span>
+                <span class="top-actions-sep" aria-hidden="true"></span>
+                <span class="top-icon-solo" title="外观主题：暗夜模式">
+                  <svg class="od-icon" style="--od-icon-size:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                </span>
               </div>
             </div>
 
-            <div class="app-body">
-              <!-- 默认：业务对话 -->
-              <div v-show="activeAppTab === 'chat'">
+            <div ref="appBodyRef" class="app-body">
+              <!-- 默认：AI 对话工作台 -->
+              <div v-show="activeAppTab === 'chat'" class="h-chat-stream">
                 <div class="msg-user demo-item"><span ref="demoTypedTextRef">{{ fullText }}</span><span ref="demoCaretRef" class="type-caret" hidden></span></div>
-                <div :ref="setDemoSteps" class="msg-assistant demo-item">
-                  <div class="msg-meta">
-                    <span class="avatar-h">G</span>
-                    <span>GVA Harness</span>
-                    <span class="tag-ok">只读查询 · 自动放行</span>
-                  </div>
-                  <div class="tool-trace" style="margin:8px 0 10px">
-                    <span>execute_gva_api</span>
-                    <span style="color:#657494">·</span>
-                    <span>order.stats · 3 个模块按需加载</span>
-                  </div>
-                  <p class="msg-text" style="margin:0">已按当前登录角色权限查询订单模块，汇总如下：</p>
-                  <div class="mini-panel">
-                    <div class="panel-head">
-                      <span>本月各渠道成交额</span>
-                      <span class="panel-tag">示例数据 · execute_gva_api</span>
-                    </div>
-                    <div class="bars" role="img" aria-label="本月各渠道成交额柱状图（示例数据）">
-                      <div class="bar-col"><span class="bar-val">¥ 48.2w</span><div class="bar-fill" style="height:88%"></div><span class="bar-label">自营商城</span></div>
-                      <div class="bar-col"><span class="bar-val">¥ 35.6w</span><div class="bar-fill" style="height:66%"></div><span class="bar-label">小程序</span></div>
-                      <div class="bar-col"><span class="bar-val">¥ 26.4w</span><div class="bar-fill" style="height:50%"></div><span class="bar-label">分销渠道</span></div>
-                      <div class="bar-col"><span class="bar-val">¥ 17.8w</span><div class="bar-fill" style="height:34%"></div><span class="bar-label">线下门店</span></div>
-                    </div>
-                  </div>
-                </div>
 
-                <div :ref="setDemoSteps" class="msg-user demo-item" style="margin-top:16px">把未发货超时订单标记为“优先跟进”。</div>
+                <!-- 助手结构化回复卡片（同步 .answer + 流式品牌蓝绿流光边 + 可展开执行过程栏 + 新版柱状图） -->
+                <article :ref="setDemoSteps" class="h-answer demo-item" :class="{ 'is-streaming': demoStreaming }">
+                  <div class="h-answer-shell">
+                    <div class="h-exec-trace">
+                      <button
+                        type="button"
+                        class="h-exec-trace-bar"
+                        :aria-expanded="String(traceExpanded)"
+                        @click="userInteractedAt = Date.now(); stopDemo(); traceExpanded = !traceExpanded"
+                      >
+                        <svg v-if="demoStreaming" class="od-icon h-spin h-trace-spin" style="--od-icon-size:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                        <svg v-else class="od-icon h-trace-chev" :class="{ open: traceExpanded }" style="--od-icon-size:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                        <span class="h-trace-text">
+                          <template v-if="demoStreaming">
+                            <code>execute_gva_api</code> · <code>order.stats</code>
+                            <span class="h-trace-inline-st">执行中</span>
+                          </template>
+                          <template v-else>已思考 · 调用 2 步工具（全部成功）</template>
+                        </span>
+                        <span v-if="demoStreaming" class="h-trace-stage">调用工具 1.2s</span>
+                      </button>
+
+                      <div v-if="traceExpanded && !demoStreaming" class="h-exec-trace-panel">
+                        <div class="h-trace-row">
+                          <span class="h-trace-tool mono">list_business_modules</span>
+                          <span class="h-trace-cmd mono">按角色拉取授权模块</span>
+                          <span class="h-trace-st-ok">成功</span>
+                        </div>
+                        <div class="h-trace-row">
+                          <span class="h-trace-tool mono">execute_gva_api</span>
+                          <span class="h-trace-cmd mono">order.stats</span>
+                          <span class="h-trace-st-ok">成功</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="h-answer-body">
+                      <p class="msg-text">已按当前登录角色权限查询订单模块，本月各渠道成交额汇总如下：</p>
+
+                      <!-- 新版 InlineChartCard 暗色扁平柱状图（GVA 蓝渐变 + 柱轨底槽） -->
+                      <div class="h-chart-card">
+                        <div class="h-chart-head">
+                          <div class="h-chart-head-left">
+                            <span class="h-chart-title">本月各渠道成交额</span>
+                            <span class="h-chart-kind-pill">柱状对比</span>
+                          </div>
+                          <div class="h-chart-head-actions">
+                            <span class="h-chart-act-btn">
+                              <svg class="od-icon" style="--od-icon-size:10px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                              <span>加入驾驶舱</span>
+                            </span>
+                            <span class="h-chart-act-btn">
+                              <svg class="od-icon" style="--od-icon-size:10px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                              <span>保存图片</span>
+                            </span>
+                          </div>
+                        </div>
+
+                        <div class="bars-stage">
+                          <div class="bars-gridlines" aria-hidden="true"><i></i><i></i><i></i></div>
+                          <div class="bars" role="img" aria-label="本月各渠道成交额柱状图（示例数据）">
+                            <div class="bar-col">
+                              <span class="bar-val">¥ 48.2w</span>
+                              <div class="bar-track"><div class="bar-fill" style="height:88%"></div></div>
+                              <span class="bar-label">自营商城</span>
+                            </div>
+                            <div class="bar-col">
+                              <span class="bar-val">¥ 35.6w</span>
+                              <div class="bar-track"><div class="bar-fill" style="height:66%"></div></div>
+                              <span class="bar-label">小程序</span>
+                            </div>
+                            <div class="bar-col">
+                              <span class="bar-val">¥ 26.4w</span>
+                              <div class="bar-track"><div class="bar-fill" style="height:50%"></div></div>
+                              <span class="bar-label">分销渠道</span>
+                            </div>
+                            <div class="bar-col">
+                              <span class="bar-val">¥ 17.8w</span>
+                              <div class="bar-track"><div class="bar-fill" style="height:34%"></div></div>
+                              <span class="bar-label">线下门店</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="h-answer-foot" aria-hidden="true">
+                        <span class="h-foot-icon" title="复制全文">
+                          <svg class="od-icon" style="--od-icon-size:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                        </span>
+                        <span class="h-foot-icon" title="重试">
+                          <svg class="od-icon" style="--od-icon-size:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                        </span>
+                        <span class="h-foot-icon" title="加入驾驶舱">
+                          <svg class="od-icon" style="--od-icon-size:14px" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="6.5"/><circle cx="9" cy="9" r="1.65" stroke-width="1.3"/><path d="M2.6 8.05 7.4 8.75M15.4 8.05 10.6 8.75M9 10.65V15.5"/></svg>
+                        </span>
+                        <span class="h-foot-icon" title="展开总结视图">
+                          <svg class="od-icon" style="--od-icon-size:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+
+                <div :ref="setDemoSteps" class="msg-user demo-item" style="margin-top:4px">把未发货超时订单标记为“优先跟进”。</div>
+
+                <!-- 新版三层结构审批卡片（同步 ApprovalCard.vue） -->
                 <div
                   :ref="setDemoSteps"
                   class="approval-card demo-item"
                   :class="{ 'is-done': approvalStatus === 'done', 'is-denied': approvalStatus === 'denied' }"
-                  style="margin-top:12px"
                 >
-                  <div class="approval-head">
-                    <span class="od-row" style="--od-gap:6px">
-                      <svg class="od-icon" style="--od-icon-size:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
-                      <span>写操作需人工审批</span>
-                    </span>
-                    <span class="approval-status-pill">
-                      {{ approvalStatus === 'done' ? '已执行' : approvalStatus === 'denied' ? '已拒绝' : '待确认' }}
-                    </span>
-                  </div>
-                  <div class="approval-body">
-                    <div class="cmd-line">
-                      <span class="cmd-badge">中风险</span>
-                      <span>order.batchUpdateStatus</span>
+                  <header class="ac-head">
+                    <div class="ac-head-main">
+                      <div class="ac-title-row">
+                        <div class="ac-title-group">
+                          <strong class="ac-title">批量标记超时订单为优先跟进</strong>
+                          <span class="ac-risk-tag risk-medium">中风险</span>
+                        </div>
+                        <span v-if="approvalStatus !== 'pending'" class="approval-status-pill">
+                          {{ approvalStatus === 'done' ? '已执行' : '已拒绝' }}
+                        </span>
+                      </div>
+                      <div class="ac-meta-line">
+                        <span>开发/测试环境</span>
+                        <span class="ac-meta-dot" aria-hidden="true">·</span>
+                        <span>订单管理</span>
+                      </div>
                     </div>
-                    <pre class="code-box">{
+                  </header>
+
+                  <!-- 第一层：AI 操作说明 -->
+                  <section class="ac-summary-box">
+                    <div class="ac-summary-tag">
+                      <svg class="od-icon" style="--od-icon-size:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+                      <span>AI 操作说明</span>
+                    </div>
+                    <p class="ac-summary-text">将 3 笔超时未发货订单（#1024、#1025、#1031）标记为「优先跟进」，仅更新跟进标识。</p>
+                  </section>
+
+                  <!-- 第二层：无外框关键参数核对清单 -->
+                  <section class="ac-section">
+                    <div class="ac-section-head">
+                      <div class="ac-section-title">
+                        <span>关键参数核对</span>
+                        <span class="ac-count-text">3 项</span>
+                      </div>
+                    </div>
+                    <div class="ac-kv-list">
+                      <div class="ac-kv-row">
+                        <div class="ac-kv-label">目标订单<span class="ac-req-dot">*</span></div>
+                        <div class="ac-kv-value">#1024, #1025, #1031（共 3 笔）</div>
+                      </div>
+                      <div class="ac-kv-row">
+                        <div class="ac-kv-label">跟进状态<span class="ac-req-dot">*</span></div>
+                        <div class="ac-kv-value"><span class="ac-val-em">priority · 优先跟进</span></div>
+                      </div>
+                      <div class="ac-kv-row">
+                        <div class="ac-kv-label">操作令牌</div>
+                        <div class="ac-kv-value"><span class="ac-redacted-tag">已脱敏隐藏</span></div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <!-- 第三层：默认折叠的技术参数与原始 JSON -->
+                  <section class="ac-tech-box">
+                    <button
+                      type="button"
+                      class="ac-tech-toggle"
+                      :aria-expanded="String(approvalTechOpen)"
+                      @click="userInteractedAt = Date.now(); stopDemo(); approvalTechOpen = !approvalTechOpen"
+                    >
+                      <svg class="od-icon ac-tech-chev" :class="{ open: approvalTechOpen }" style="--od-icon-size:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                      <span class="ac-tech-label">查看技术参数与原始数据</span>
+                      <span class="ac-tech-brief">POST /order/batchUpdateStatus</span>
+                    </button>
+                    <div v-if="approvalTechOpen" class="ac-tech-panel">
+                      <pre class="code-box">{
   "orderIds": [1024, 1025, 1031],
   "followFlag": "priority",
   "operatorToken": <span class="redacted">"[REDACTED]"</span>  // 敏感参数自动脱敏
 }</pre>
-                    <div class="approval-actions" @click="userInteractedAt = Date.now(); stopDemo()">
-                      <button type="button" class="abtn allow" :disabled="approvalStatus !== 'pending'" @click="decideApproval('once')">允许本次</button>
-                      <button type="button" class="abtn" :disabled="approvalStatus !== 'pending'" @click="decideApproval('session')">本次会话允许</button>
-                      <button type="button" class="abtn deny" :disabled="approvalStatus !== 'pending'" @click="decideApproval('deny')">拒绝</button>
+                    </div>
+                  </section>
+
+                  <!-- 底部主次分明操作栏 -->
+                  <div class="ac-actions" @click="userInteractedAt = Date.now(); stopDemo()">
+                    <div class="ac-actions-left">
+                      <button type="button" class="ac-btn-ghost-danger" :disabled="approvalStatus !== 'pending'" @click="decideApproval('deny')">拒绝执行</button>
+                      <button type="button" class="ac-btn-ghost" :disabled="approvalStatus !== 'pending'" @click="onApprovalFeedbackHint">提意见修改</button>
+                    </div>
+                    <div class="ac-actions-right">
                       <button v-show="approvalStatus !== 'pending'" type="button" class="reset-link" @click.stop="resetApproval">重置演示</button>
+                      <button type="button" class="abtn" :disabled="approvalStatus !== 'pending'" @click="decideApproval('session')">本次会话允许此类操作</button>
+                      <button type="button" class="abtn allow" :disabled="approvalStatus !== 'pending'" @click="decideApproval('once')">确认执行</button>
                     </div>
                   </div>
                 </div>
+              </div>
 
-                <div class="composer">
-                  <span>描述业务任务，/ 调用技能，@ 引用文件…</span>
-                  <button type="button" class="composer-send" aria-label="发送演示" @click="onMockSend">
-                    <svg class="od-icon" style="--od-icon-size:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>
-                  </button>
+              <!-- 业务驾驶舱（Beta，同步 DashboardView.vue + InlineChartCard KPI） -->
+              <div v-show="activeAppTab === 'dashboard'" class="h-subpage">
+                <div class="h-dash-header">
+                  <div class="od-row" style="--od-gap:8px">
+                    <strong style="font-size:15px;color:var(--h-fg);font-weight:600">营收与订单总览</strong>
+                    <span class="nav-beta-tag">Beta</span>
+                  </div>
+                  <div class="od-row" style="--od-gap:6px">
+                    <span class="h-chart-act-btn">实时刷新</span>
+                    <span class="h-chart-act-btn is-accent-btn">AI 副驾驶</span>
+                  </div>
+                </div>
+                <div class="h-kpi-grid">
+                  <div class="h-kpi-item">
+                    <div class="h-kpi-label">本月成交总额</div>
+                    <div class="h-kpi-val-row"><span class="h-kpi-val">128.0</span><span class="h-kpi-unit">万元</span></div>
+                    <div class="h-kpi-delta up">+18.4% 环比上月</div>
+                  </div>
+                  <div class="h-kpi-item">
+                    <div class="h-kpi-label">活跃成交订单</div>
+                    <div class="h-kpi-val-row"><span class="h-kpi-val">3,842</span><span class="h-kpi-unit">笔</span></div>
+                    <div class="h-kpi-delta up">+11.2% 环比上月</div>
+                  </div>
+                  <div class="h-kpi-item">
+                    <div class="h-kpi-label">超时待跟进</div>
+                    <div class="h-kpi-val-row"><span class="h-kpi-val">3</span><span class="h-kpi-unit">笔</span></div>
+                    <div class="h-kpi-delta flat">已接入审批流</div>
+                  </div>
+                </div>
+                <div class="h-chart-card">
+                  <div class="h-chart-head">
+                    <div class="h-chart-head-left">
+                      <span class="h-chart-title">本月各渠道成交额</span>
+                      <span class="h-chart-kind-pill">柱状对比</span>
+                    </div>
+                    <span class="panel-tag">Casbin + DataScope 实时拉取</span>
+                  </div>
+                  <div class="bars-stage">
+                    <div class="bars-gridlines" aria-hidden="true"><i></i><i></i><i></i></div>
+                    <div class="bars">
+                      <div class="bar-col"><span class="bar-val">¥ 48.2w</span><div class="bar-track"><div class="bar-fill" style="height:88%"></div></div><span class="bar-label">自营商城</span></div>
+                      <div class="bar-col"><span class="bar-val">¥ 35.6w</span><div class="bar-track"><div class="bar-fill" style="height:66%"></div></div><span class="bar-label">小程序</span></div>
+                      <div class="bar-col"><span class="bar-val">¥ 26.4w</span><div class="bar-track"><div class="bar-fill" style="height:50%"></div></div><span class="bar-label">分销渠道</span></div>
+                      <div class="bar-col"><span class="bar-val">¥ 17.8w</span><div class="bar-track"><div class="bar-fill" style="height:34%"></div></div><span class="bar-label">线下门店</span></div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <!-- 能力目录 -->
-              <div v-show="activeAppTab === 'capabilities'">
+              <!-- 角色能力目录（同步 CapabilityCatalog.vue 轻量统计带 + 扁平列表） -->
+              <div v-show="activeAppTab === 'capabilities'" class="h-subpage">
+                <div class="h-metrics-strip">
+                  <div class="h-metric"><span class="h-metric-label">授权业务模块</span><span class="h-metric-val">6</span></div>
+                  <span class="h-metric-div" aria-hidden="true"></span>
+                  <div class="h-metric"><span class="h-metric-label">可用接口总数</span><span class="h-metric-val">24</span></div>
+                  <span class="h-metric-div" aria-hidden="true"></span>
+                  <div class="h-metric"><span class="h-metric-label"><i class="h-dot is-ok"></i>只读自动放行</span><span class="h-metric-val is-ok">16</span></div>
+                  <span class="h-metric-div" aria-hidden="true"></span>
+                  <div class="h-metric"><span class="h-metric-label"><i class="h-dot is-warn"></i>写操作 / 需确认</span><span class="h-metric-val is-warn">8</span></div>
+                </div>
                 <div class="mini-panel">
                   <div class="panel-head">
                     <span>当前角色可见能力目录</span>
@@ -507,8 +1029,8 @@ onBeforeUnmount(() => {
                       <div class="cap-module-left">
                         <span class="mod-icon"><svg class="od-icon" style="--od-icon-size:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2h12l3 6H3l3-6Zm-3 6h18v12H3V8Z"/></svg></span>
                         <div class="od-stack" style="--od-gap:0">
-                          <strong style="font-size:13px;color:#eef3fc;font-weight:500">订单管理</strong>
-                          <span style="font-size:11px;color:var(--text-muted)">查询、导出、状态流转接口已就绪</span>
+                          <strong style="font-size:13px;color:var(--h-fg);font-weight:500">订单管理</strong>
+                          <span style="font-size:11px;color:var(--h-fg-3)">查询、导出、状态流转接口已就绪</span>
                         </div>
                       </div>
                       <span class="tag-ok">按需加载</span>
@@ -517,18 +1039,18 @@ onBeforeUnmount(() => {
                       <div class="cap-module-left">
                         <span class="mod-icon"><svg class="od-icon" style="--od-icon-size:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/></svg></span>
                         <div class="od-stack" style="--od-gap:0">
-                          <strong style="font-size:13px;color:#eef3fc;font-weight:500">用户与权限</strong>
-                          <span style="font-size:11px;color:var(--text-muted)">角色、菜单与接口权限受 Casbin 约束</span>
+                          <strong style="font-size:13px;color:var(--h-fg);font-weight:500">用户与权限</strong>
+                          <span style="font-size:11px;color:var(--h-fg-3)">角色、菜单与接口权限受 Casbin 约束</span>
                         </div>
                       </div>
                       <span class="tag-ok">按角色开放</span>
                     </div>
                     <div class="cap-module is-locked">
                       <div class="cap-module-left">
-                        <span class="mod-icon" style="background:rgba(255,255,255,0.06);color:#7d889b"><svg class="od-icon" style="--od-icon-size:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+                        <span class="mod-icon is-locked-icon"><svg class="od-icon" style="--od-icon-size:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
                         <div class="od-stack" style="--od-gap:0">
                           <strong style="font-size:13px;font-weight:500">财务结算</strong>
-                          <span style="font-size:11px;color:var(--text-muted)">当前角色无权限，不进入模型工具列表</span>
+                          <span style="font-size:11px;color:var(--h-fg-3)">当前角色无权限，不进入模型工具列表</span>
                         </div>
                       </div>
                       <span class="tag-muted">未授权</span>
@@ -540,8 +1062,13 @@ onBeforeUnmount(() => {
                 </div>
               </div>
 
-              <!-- 技能与插件 -->
-              <div v-show="activeAppTab === 'skills'">
+              <!-- 技能与插件（同步 ExtensionsView.vue） -->
+              <div v-show="activeAppTab === 'skills'" class="h-subpage">
+                <div class="h-subtabs" aria-hidden="true">
+                  <span class="h-subtab is-active">业务技能 <i>3</i></span>
+                  <span class="h-subtab">GVA 技能市场</span>
+                  <span class="h-subtab">外部 MCP <i>2</i></span>
+                </div>
                 <div class="mini-panel">
                   <div class="panel-head">
                     <span>技能与插件中心</span>
@@ -549,61 +1076,77 @@ onBeforeUnmount(() => {
                   </div>
                   <div class="kv-row">
                     <div class="od-stack" style="--od-gap:0">
-                      <strong style="font-weight:500;color:#eef3fc">每日订单异常核对</strong>
-                      <span style="font-size:11.5px;color:var(--text-muted)">由成功操作轨迹蒸馏生成 · 已自动脱敏</span>
+                      <strong style="font-weight:500;color:var(--h-fg)">每日订单异常核对</strong>
+                      <span style="font-size:11.5px;color:var(--h-fg-3)">由成功操作轨迹蒸馏生成 · 已自动脱敏</span>
                     </div>
                     <span class="tag-blue">Skill</span>
                   </div>
                   <div class="kv-row">
                     <div class="od-stack" style="--od-gap:0">
-                      <strong style="font-weight:500;color:#eef3fc">GVA 插件市场技能</strong>
-                      <span style="font-size:11.5px;color:var(--text-muted)">从官方市场检索并安装，或导入本地 ZIP</span>
+                      <strong style="font-weight:500;color:var(--h-fg)">GVA 插件市场技能</strong>
+                      <span style="font-size:11.5px;color:var(--h-fg-3)">从官方市场检索并安装，或导入本地 ZIP</span>
                     </div>
                     <span class="tag-ok">已启用</span>
                   </div>
                   <div class="kv-row">
                     <div class="od-stack" style="--od-gap:0">
-                      <strong style="font-weight:500;color:#eef3fc">外部 MCP 服务</strong>
-                      <span style="font-size:11.5px;color:var(--text-muted)">在 GVA 之外扩展第三方工具与上下文</span>
+                      <strong style="font-weight:500;color:var(--h-fg)">外部 MCP 服务</strong>
+                      <span style="font-size:11.5px;color:var(--h-fg-3)">在 GVA 之外扩展第三方工具与上下文</span>
                     </div>
                     <span class="tag-blue">MCP Hub</span>
                   </div>
                 </div>
               </div>
 
-              <!-- 定时巡检 -->
-              <div v-show="activeAppTab === 'schedule'">
-                <div class="mini-panel">
-                  <div class="panel-head">
-                    <span>定时任务与巡检</span>
-                    <span class="panel-tag">Cron · 本地计划调度</span>
-                  </div>
-                  <div class="kv-row">
-                    <div class="od-stack" style="--od-gap:0">
-                      <strong style="font-weight:500;color:#eef3fc">每日异常订单巡检</strong>
-                      <span style="font-size:11.5px;color:var(--text-muted)">每天 09:00 · 汇总超时未发货订单</span>
+              <!-- 定时任务（同步 SchedulesView.vue 扁平卡片 + 开关 + 单行元数据） -->
+              <div v-show="activeAppTab === 'schedule'" class="h-subpage">
+                <div class="h-callout-hint">
+                  <svg class="od-icon" style="--od-icon-size:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+                  <span>已开启「只读保护模式」：定时任务后台自动执行期间，任何写操作将被策略引擎自动拦截。</span>
+                </div>
+                <div class="h-sched-list">
+                  <div class="h-sched-card">
+                    <div class="h-sched-top">
+                      <strong>每日异常订单巡检</strong>
+                      <span class="h-sched-switch on"><i class="h-switch-track"><b></b></i><span>已开启</span></span>
                     </div>
-                    <span class="tag-ok">运行中</span>
-                  </div>
-                  <div class="kv-row">
-                    <div class="od-stack" style="--od-gap:0">
-                      <strong style="font-weight:500;color:#eef3fc">权限与菜单变更核查</strong>
-                      <span style="font-size:11.5px;color:var(--text-muted)">每周五 17:00 · 仅查询不修改</span>
+                    <div class="h-sched-meta">
+                      <span>每天 09:00</span>
+                      <code>0 9 * * *</code>
+                      <span>·</span>
+                      <span class="is-ok">只读保护</span>
+                      <span>·</span>
+                      <span>完成通知</span>
                     </div>
-                    <span class="tag-ok">已计划</span>
+                    <div class="h-sched-prompt">汇总昨日超时未发货订单并按渠道生成晨会简报，沉淀为独立执行报告对话。</div>
                   </div>
-                  <div class="kv-row">
-                    <div class="od-stack" style="--od-gap:0">
-                      <strong style="font-weight:500;color:#eef3fc">系统后台健康巡检</strong>
-                      <span style="font-size:11.5px;color:var(--text-muted)">可配合受控浏览器分屏查看执行过程</span>
+                  <div class="h-sched-card">
+                    <div class="h-sched-top">
+                      <strong>权限与菜单变更核查</strong>
+                      <span class="h-sched-switch on"><i class="h-switch-track"><b></b></i><span>已开启</span></span>
                     </div>
-                    <span class="tag-blue">浏览器协同</span>
+                    <div class="h-sched-meta">
+                      <span>每周五 17:00</span>
+                      <code>0 17 * * 5</code>
+                      <span>·</span>
+                      <span class="is-ok">只读保护</span>
+                      <span>·</span>
+                      <span>Webhook</span>
+                    </div>
+                    <div class="h-sched-prompt">核查本周角色 Casbin 权限与菜单变动清单，仅查询不修改任何数据。</div>
                   </div>
                 </div>
               </div>
 
-              <!-- 审批与审计 -->
-              <div v-show="activeAppTab === 'audit'">
+              <!-- 审批与审计（同步 AuditLogView.vue 轻量统计带 + 扁平表格） -->
+              <div v-show="activeAppTab === 'audit'" class="h-subpage">
+                <div class="h-metrics-strip">
+                  <div class="h-metric"><span class="h-metric-label"><i class="h-dot is-ok"></i>自动放行</span><span class="h-metric-val is-ok">18</span></div>
+                  <span class="h-metric-div" aria-hidden="true"></span>
+                  <div class="h-metric"><span class="h-metric-label"><i class="h-dot is-accent"></i>人工确认</span><span class="h-metric-val is-accent">{{ dynamicAudit?.ok ? 4 : 3 }}</span></div>
+                  <span class="h-metric-div" aria-hidden="true"></span>
+                  <div class="h-metric"><span class="h-metric-label"><i class="h-dot is-danger"></i>拒绝 / 拦截</span><span class="h-metric-val is-danger">{{ dynamicAudit && !dynamicAudit.ok ? 2 : 1 }}</span></div>
+                </div>
                 <div class="mini-panel">
                   <div class="panel-head">
                     <span>本地审计留痕</span>
@@ -611,26 +1154,66 @@ onBeforeUnmount(() => {
                   </div>
                   <div>
                     <div v-if="dynamicAudit" class="kv-row">
-                      <div class="od-stack" style="--od-gap:0">
-                        <strong style="font-weight:500;color:#eef3fc;font-family:var(--font-mono);font-size:12px">order.batchUpdateStatus</strong>
-                        <span style="font-size:11.5px;color:var(--text-muted)">刚刚 · {{ dynamicAudit.ok ? '人工确认后执行' : '用户拒绝执行' }}</span>
+                      <div class="od-row" style="--od-gap:8px;min-width:0">
+                        <span class="h-method method-post">POST</span>
+                        <div class="od-stack" style="--od-gap:0">
+                          <strong style="font-weight:500;color:var(--h-fg);font-family:var(--font-mono);font-size:12px">order.batchUpdateStatus</strong>
+                          <span style="font-size:11.5px;color:var(--h-fg-3)">刚刚 · {{ dynamicAudit.ok ? '人工确认后执行' : '用户拒绝执行' }}</span>
+                        </div>
                       </div>
                       <span :class="dynamicAudit.ok ? 'tag-ok' : 'tag-muted'">{{ dynamicAudit.text }}</span>
                     </div>
                     <div class="kv-row">
-                      <div class="od-stack" style="--od-gap:0">
-                        <strong style="font-weight:500;color:#eef3fc;font-family:var(--font-mono);font-size:12px">order.stats / order.list</strong>
-                        <span style="font-size:11.5px;color:var(--text-muted)">只读命令 · 按策略自动执行</span>
+                      <div class="od-row" style="--od-gap:8px;min-width:0">
+                        <span class="h-method method-get">GET</span>
+                        <div class="od-stack" style="--od-gap:0">
+                          <strong style="font-weight:500;color:var(--h-fg);font-family:var(--font-mono);font-size:12px">order.stats / order.list</strong>
+                          <span style="font-size:11.5px;color:var(--h-fg-3)">只读命令 · 按策略自动执行</span>
+                        </div>
                       </div>
                       <span class="tag-ok">自动放行</span>
                     </div>
                     <div class="kv-row">
-                      <div class="od-stack" style="--od-gap:0">
-                        <strong style="font-weight:500;color:#eef3fc;font-family:var(--font-mono);font-size:12px">user.resetPassword</strong>
-                        <span style="font-size:11.5px;color:var(--text-muted)">高危操作 · 禁止会话自动放行</span>
+                      <div class="od-row" style="--od-gap:8px;min-width:0">
+                        <span class="h-method method-post">POST</span>
+                        <div class="od-stack" style="--od-gap:0">
+                          <strong style="font-weight:500;color:var(--h-fg);font-family:var(--font-mono);font-size:12px">user.resetPassword</strong>
+                          <span style="font-size:11.5px;color:var(--h-fg-3)">高危操作 · 禁止会话自动放行</span>
+                        </div>
                       </div>
                       <span class="tag-warn">需单独确认</span>
                     </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 底部固定悬浮输入框（同步 ChatWorkspace .composer + .composer-box） -->
+            <div v-show="activeAppTab === 'chat'" class="h-composer-wrap">
+              <div class="composer-box">
+                <div class="composer-placeholder">输入你的业务指令，例如：查看系统用户列表、列出所有角色...（支持 / 技能、@ 引用文件/接口）</div>
+                <div class="composer-foot">
+                  <div class="composer-left">
+                    <span class="composer-plus-btn" aria-hidden="true">
+                      <svg class="od-icon" style="--od-icon-size:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                    </span>
+                    <span class="h-btn-chip">
+                      <svg class="od-icon" style="--od-icon-size:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>
+                      <span>默认工作区</span>
+                      <svg class="od-icon h-chip-chev" style="--od-icon-size:11px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </span>
+                  </div>
+                  <div class="composer-tools">
+                    <span class="h-btn-chip mono">
+                      <svg class="od-icon" style="--od-icon-size:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></svg>
+                      <span class="h-source-pill managed">GVA Harness</span>
+                      <span>deepseek-chat</span>
+                      <svg class="od-icon h-chip-chev" style="--od-icon-size:11px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </span>
+                    <button type="button" class="composer-send" aria-label="发送演示" @click="onMockSend">
+                      <svg class="od-icon" style="--od-icon-size:11px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>
+                      <span>发送</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -786,51 +1369,66 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="scen-stage">
-            <!-- 场景 1：查数据 -->
+            <!-- 场景 1：查数据（同步新版 InlineChartCard 暗色主题折线图） -->
             <div v-show="activeScenario === 'query'" class="scen-pane is-in" role="tabpanel" id="pane-query" aria-labelledby="tab-query">
               <div class="msg-user" style="font-size:13px">对比这周和上周的各渠道订单量，画个趋势对比。</div>
               <div class="chart-wrap" style="flex:1;display:flex;flex-direction:column;justify-content:center">
-                <div class="panel-head" style="margin-bottom:14px">
-                  <span>渠道订单量周环比</span>
+                <div class="h-chart-head" style="margin-bottom:14px">
+                  <div class="h-chart-head-left">
+                    <span class="h-chart-title">渠道订单量周环比</span>
+                    <span class="h-chart-kind-pill">趋势折线</span>
+                  </div>
                   <span class="od-row" style="--od-gap:14px;font-size:11.5px;font-weight:400">
-                    <span style="color:#7ea8ff">— 本周</span>
-                    <span style="color:#8b96ab">— 上周</span>
+                    <span class="od-row" style="--od-gap:5px;color:#a8b0bc"><i style="width:7px;height:7px;border-radius:50%;background:#4b82f6;display:inline-block"></i>本周</span>
+                    <span class="od-row" style="--od-gap:5px;color:#a8b0bc"><i style="width:7px;height:7px;border-radius:50%;background:#38bdf8;display:inline-block"></i>上周</span>
                   </span>
                 </div>
                 <svg viewBox="0 0 560 210" style="width:100%;height:auto;display:block" role="img" aria-label="本周与上周渠道订单量趋势对比折线图（示例数据）">
-                  <g stroke="rgba(255,255,255,0.07)" stroke-width="1">
-                    <line x1="44" y1="24" x2="540" y2="24"/><line x1="44" y1="74" x2="540" y2="74"/><line x1="44" y1="124" x2="540" y2="124"/><line x1="44" y1="174" x2="540" y2="174"/>
+                  <defs>
+                    <linearGradient id="gvaLineAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#4b82f6" stop-opacity="0.30"/>
+                      <stop offset="75%" stop-color="#4b82f6" stop-opacity="0.05"/>
+                      <stop offset="100%" stop-color="#4b82f6" stop-opacity="0"/>
+                    </linearGradient>
+                  </defs>
+                  <g stroke="#1c212a" stroke-width="1" stroke-dasharray="4 4">
+                    <line x1="44" y1="24" x2="540" y2="24"/><line x1="44" y1="74" x2="540" y2="74"/><line x1="44" y1="124" x2="540" y2="124"/>
                   </g>
-                  <g font-size="11" fill="#8b96ab" font-family="sans-serif">
+                  <line x1="44" y1="174" x2="540" y2="174" stroke="#242a34" stroke-width="1"/>
+                  <g font-size="11" fill="#8b94a2" font-family="sans-serif">
                     <text x="14" y="28">400</text><text x="14" y="78">300</text><text x="14" y="128">200</text><text x="14" y="178">100</text>
                     <text x="44" y="198">周一</text><text x="126" y="198">周二</text><text x="208" y="198">周三</text><text x="290" y="198">周四</text><text x="372" y="198">周五</text><text x="454" y="198">周六</text><text x="522" y="198">周日</text>
                   </g>
-                  <polyline points="54,132 136,118 218,122 300,96 382,104 464,70 530,58" fill="none" stroke="#56647c" stroke-width="2" stroke-dasharray="5 4"/>
-                  <polyline class="line-draw" points="54,108 136,90 218,98 300,62 382,74 464,40 530,34" fill="none" stroke="#4f86ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                  <g fill="#4f86ff"><circle cx="54" cy="108" r="4"/><circle cx="136" cy="90" r="4"/><circle cx="218" cy="98" r="4"/><circle cx="300" cy="62" r="4"/><circle cx="382" cy="74" r="4"/><circle cx="464" cy="40" r="4"/><circle cx="530" cy="34" r="4"/></g>
+                  <polygon points="54,108 136,90 218,98 300,62 382,74 464,40 530,34 530,174 54,174" fill="url(#gvaLineAreaGrad)"/>
+                  <polyline points="54,132 136,118 218,122 300,96 382,104 464,70 530,58" fill="none" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <polyline class="line-draw" points="54,108 136,90 218,98 300,62 382,74 464,40 530,34" fill="none" stroke="#4b82f6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <g fill="#0c0e12" stroke="#4b82f6" stroke-width="2"><circle cx="54" cy="108" r="3.5"/><circle cx="136" cy="90" r="3.5"/><circle cx="218" cy="98" r="3.5"/><circle cx="300" cy="62" r="3.5"/><circle cx="382" cy="74" r="3.5"/><circle cx="464" cy="40" r="3.5"/><circle cx="530" cy="34" r="3.5"/></g>
                 </svg>
               </div>
               <div class="od-cluster" style="--od-gap:8px">
                 <span class="tag-ok">已核对权限</span>
                 <span class="tag-blue">InlineChartCard 内联图表</span>
-                <span class="tag-muted">支持导出结果</span>
+                <span class="tag-muted">支持加入驾驶舱 / 保存图片</span>
               </div>
             </div>
 
-            <!-- 场景 2：办业务 -->
+            <!-- 场景 2：办业务（同步新版 ApprovalCard 批量明细核对） -->
             <div v-show="activeScenario === 'write'" class="scen-pane is-in" role="tabpanel" id="pane-write" aria-labelledby="tab-write">
               <div class="msg-user" style="font-size:13px">把这三张超时订单的负责人改给售后主管，备注原因。</div>
-              <div class="mini-panel" style="padding:0;overflow:hidden">
-                <div class="panel-head" style="padding:14px 16px 0;margin-bottom:8px">
-                  <span>变更确认预览</span>
-                  <span class="tag-warn">写操作 · 待审批</span>
+              <div class="h-scen-approval">
+                <div class="ac-title-row" style="margin-bottom:8px">
+                  <div class="ac-title-group">
+                    <strong class="ac-title" style="font-size:13.5px">批量更新订单负责人</strong>
+                    <span class="ac-risk-tag risk-medium">中风险</span>
+                  </div>
+                  <span class="ac-count-text">共 3 条 · 遇错继续并汇总</span>
                 </div>
                 <table class="diff-table">
-                  <thead><tr><th>订单号</th><th>变更项</th><th>调用接口</th></tr></thead>
+                  <thead><tr><th>#</th><th>订单号</th><th>变更项</th><th>调用接口</th></tr></thead>
                   <tbody>
-                    <tr><td class="od-nowrap">#1024</td><td><span class="diff-old">客服 A 组</span><span class="diff-new">售后主管</span></td><td style="font-family:var(--font-mono);font-size:11.5px">order.update</td></tr>
-                    <tr><td class="od-nowrap">#1025</td><td><span class="diff-old">客服 B 组</span><span class="diff-new">售后主管</span></td><td style="font-family:var(--font-mono);font-size:11.5px">order.update</td></tr>
-                    <tr><td class="od-nowrap">#1031</td><td><span class="diff-old">客服 A 组</span><span class="diff-new">售后主管</span></td><td style="font-family:var(--font-mono);font-size:11.5px">order.update</td></tr>
+                    <tr><td class="od-nowrap" style="color:var(--h-fg-3);font-family:var(--font-mono)">1</td><td class="od-nowrap">#1024</td><td><span class="diff-old">客服 A 组</span><span class="diff-new">售后主管</span></td><td style="font-family:var(--font-mono);font-size:11.5px;color:var(--h-fg-2)">order.update</td></tr>
+                    <tr><td class="od-nowrap" style="color:var(--h-fg-3);font-family:var(--font-mono)">2</td><td class="od-nowrap">#1025</td><td><span class="diff-old">客服 B 组</span><span class="diff-new">售后主管</span></td><td style="font-family:var(--font-mono);font-size:11.5px;color:var(--h-fg-2)">order.update</td></tr>
+                    <tr><td class="od-nowrap" style="color:var(--h-fg-3);font-family:var(--font-mono)">3</td><td class="od-nowrap">#1031</td><td><span class="diff-old">客服 A 组</span><span class="diff-new">售后主管</span></td><td style="font-family:var(--font-mono);font-size:11.5px;color:var(--h-fg-2)">order.update</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -840,26 +1438,30 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <!-- 场景 3：定时巡检 -->
+            <!-- 场景 3：定时巡检（同步新版 SchedulesView 卡片样式） -->
             <div v-show="activeScenario === 'auto'" class="scen-pane is-in" role="tabpanel" id="pane-auto" aria-labelledby="tab-auto">
               <div class="msg-user" style="font-size:13px">每天上午 9 点检查超时未处理工单，生成清单发给我。</div>
-              <div class="mini-panel">
-                <div class="panel-head">
-                  <span>计划任务已创建</span>
-                  <span class="tag-ok">已启用</span>
+              <div class="h-sched-card">
+                <div class="h-sched-top">
+                  <strong>每日超时工单巡检</strong>
+                  <span class="h-sched-switch on"><i class="h-switch-track"><b></b></i><span>已开启</span></span>
                 </div>
-                <div class="kv-row"><span style="color:var(--text-muted)">触发规则</span><code style="font-family:var(--font-mono);color:#e6edf9">0 9 * * *</code></div>
-                <div class="kv-row"><span style="color:var(--text-muted)">时区</span><span>Asia/Shanghai（UTC+8）</span></div>
-                <div class="kv-row"><span style="color:var(--text-muted)">下次执行</span><span>明天 09:00 · 自动拉取 GVA 工单</span></div>
+                <div class="h-sched-meta">
+                  <span>每天 09:00</span>
+                  <code>0 9 * * *</code>
+                  <span>·</span>
+                  <span>下次 明天 09:00</span>
+                  <span>·</span>
+                  <span class="is-ok">只读保护</span>
+                </div>
+                <div class="h-sched-prompt">每天上午 09:00（UTC+8）自动拉取 GVA 超时未处理工单清单，生成独立执行报告对话。</div>
               </div>
-              <div class="mini-panel" style="background:rgba(34,100,242,0.06);border-color:rgba(79,134,255,0.24)">
-                <div class="od-row" style="--od-gap:10px;justify-content:space-between">
-                  <div class="od-stack" style="--od-gap:2px">
-                    <strong style="font-size:13.5px;color:#eef3fc;font-weight:600">跑通后，一键“蒸馏为 Skill”</strong>
-                    <span style="font-size:12.5px;color:var(--text-muted)">自动总结标准步骤与 API 清单，下次直接复用。</span>
-                  </div>
-                  <span class="tag-blue">Skill</span>
+              <div class="h-callout-hint" style="justify-content:space-between">
+                <div class="od-stack" style="--od-gap:2px">
+                  <strong style="font-size:13px;color:var(--h-fg);font-weight:600">跑通后，一键“沉淀为可复用 Skill”</strong>
+                  <span style="font-size:12px;color:var(--h-fg-3)">自动总结标准步骤与 API 清单，下次直接复用。</span>
                 </div>
+                <span class="tag-blue">Skill</span>
               </div>
             </div>
           </div>
@@ -970,6 +1572,12 @@ onBeforeUnmount(() => {
 </template>
 
 <style lang="scss">
+@property --gva-answer-aura-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
 /* 让 Harness 整页跑通全宽深色视觉，并复用官网 VitePress 顶栏 */
 .gva-harness-page {
   background: #0a0b0e;
@@ -1109,31 +1717,43 @@ body.gva-nav-scrolled .gva-harness-layout .VPNav .content,
 <style scoped lang="scss">
 .gva-harness {
   --gva-primary: #2264F2;
-  --gva-primary-bright: #4f86ff;
-  --gva-primary-hover: #3b78f5;
+  --gva-primary-bright: #5b8ef7;
+  --gva-primary-hover: #3b76f5;
   --gva-primary-soft: rgba(34, 100, 242, 0.16);
 
+  /* 最新 GVA Harness 桌面端暗夜扁平化设计令牌（对齐 src/renderer/style.css） */
+  --h-bg: #0c0e12;
+  --h-bg-elev: #101318;
+  --h-panel: #0f1217;
+  --h-surface: #151920;
+  --h-surface-hi: #1b2028;
+  --h-line: #242a34;
+  --h-line-soft: #1c212a;
+  --h-fg: #e8ebf0;
+  --h-fg-2: #a8b0bc;
+  --h-fg-3: #8b94a2;
+
   --text-strong: #f3f5f9;
-  --text-body: rgba(230, 236, 248, 0.76);
-  --text-muted: #9aa5b6;
-  --text-faint: #7d889b;
+  --text-body: rgba(232, 235, 240, 0.78);
+  --text-muted: #8b94a2;
+  --text-faint: #6f7887;
 
-  --line-soft: rgba(255, 255, 255, 0.07);
-  --line: rgba(255, 255, 255, 0.11);
-  --line-strong: rgba(255, 255, 255, 0.18);
+  --line-soft: #1c212a;
+  --line: #242a34;
+  --line-strong: #313947;
 
-  --ok: #3fce7a;
-  --ok-soft: rgba(63, 206, 122, 0.13);
-  --warn: #e6b45c;
-  --warn-soft: rgba(230, 180, 92, 0.14);
-  --danger: #f27d7d;
-  --danger-soft: rgba(242, 125, 125, 0.13);
+  --ok: #5bc97d;
+  --ok-soft: #13241a;
+  --warn: #e3b45e;
+  --warn-soft: #292317;
+  --danger: #e07777;
+  --danger-soft: #2a1b1d;
 
-  --ds-window-bg: #0f131b;
-  --ds-window-sidebar: #111620;
+  --ds-window-bg: var(--h-bg);
+  --ds-window-sidebar: var(--h-panel);
   --radius-pill: 999px;
   --radius-lg: 20px;
-  --shadow-window: 0 48px 120px -32px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --shadow-window: 0 48px 120px -32px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.06);
   --shadow-card: 0 16px 40px -20px rgba(0, 0, 0, 0.55);
   --font-sans: var(--vp-font-family-base);
   --font-mono: 'SF Mono', ui-monospace, SFMono-Regular, Menlo, 'JetBrains Mono', Consolas, monospace;
@@ -1205,51 +1825,121 @@ body.gva-nav-scrolled .gva-harness-layout .VPNav .content,
 }
 .btn-primary:hover::after { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 .btn-primary:hover { background: linear-gradient(180deg, #4480ff 0%, #2b68ec 100%); color: #fff !important; transform: translateY(-1px); }
+.btn-secondary {
+  color: var(--h-fg) !important;
+  background: rgba(21, 25, 32, 0.88);
+  border-color: var(--h-line);
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.65);
+}
+.btn-secondary:hover {
+  background: var(--h-surface-hi);
+  border-color: rgba(91, 142, 247, 0.45);
+  color: #fff !important;
+  transform: translateY(-1px);
+}
 
 /* Download split button + dropdown
    注意：下拉菜单的祖先 .hero-inner / .hero-actions 都创建了层叠上下文（z-index: 1），
    而预览窗口 .preview-stage 为 z-index: 2，所以必须提高 .hero-actions 与 .dl-menu 的 z-index 才能盖住预览窗口。 */
 .dl-wrap { position: relative; display: inline-flex; }
 .dl-wrap.is-open { z-index: 100; }
-.dl-main { border-top-right-radius: 0; border-bottom-right-radius: 0; padding-right: 20px; }
+.dl-main { border-top-right-radius: 0; border-bottom-right-radius: 0; padding: 0 18px 0 20px; }
+.dl-source-pill {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+.dl-source-pill.is-subtle {
+  background: rgba(232, 235, 240, 0.07);
+  border: 1px solid var(--h-line);
+  color: var(--h-fg-2);
+}
 .dl-toggle {
   border-top-left-radius: 0; border-bottom-left-radius: 0;
   border-top-right-radius: 12px; border-bottom-right-radius: 12px;
-  padding: 0 14px; min-height: 48px;
+  padding: 0 13px; min-height: 48px;
   color: #fff;
   background: linear-gradient(180deg, #2a6aee 0%, #1b52d4 100%);
   border: 1px solid transparent;
   border-left: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow: 0 8px 28px -8px rgba(34, 100, 242, 0.65);
   display: inline-flex; align-items: center; justify-content: center;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 .dl-toggle:hover { background: #2f6bf0; }
+.dl-toggle.is-secondary {
+  color: var(--h-fg-2);
+  background: rgba(21, 25, 32, 0.88);
+  border: 1px solid var(--h-line);
+  border-left: 1px solid var(--h-line-soft);
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.65);
+}
+.dl-toggle.is-secondary:hover {
+  background: var(--h-surface-hi);
+  border-color: rgba(91, 142, 247, 0.45);
+  color: #fff;
+}
 .dl-menu {
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
   z-index: 999;
-  min-width: 232px;
+  min-width: 256px;
   padding: 6px;
   border-radius: 12px;
-  background: #171c26;
-  border: 1px solid var(--line-strong);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6);
+  background: var(--h-bg-elev);
+  border: 1px solid var(--h-line);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.62);
+  text-align: left;
+}
+.dl-menu-right { left: auto; right: 0; }
+.dl-menu-head {
+  padding: 6px 10px 7px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--h-fg-3);
+  border-bottom: 1px solid var(--h-line-soft);
+  margin-bottom: 4px;
 }
 .dl-menu a {
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
   width: 100%;
-  min-height: 42px;
-  padding: 8px 12px;
+  min-height: 40px;
+  padding: 8px 10px;
   border-radius: 8px;
-  color: var(--text-strong) !important;
-  font-size: 14px;
+  color: var(--h-fg) !important;
+  font-size: 13.5px;
   text-align: left;
   transition: background-color 0.15s ease;
 }
-.dl-menu a:hover { background: rgba(79, 134, 255, 0.14); }
-.dl-item-sub { font-size: 12px; color: var(--text-muted); }
+.dl-menu a:hover { background: rgba(91, 142, 247, 0.12); }
+.dl-item-left { display: inline-flex; align-items: center; gap: 6px; }
+.dl-rec-tag {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(34, 100, 242, 0.18);
+  color: var(--gva-primary-bright);
+}
+.dl-item-sub { font-size: 12px; color: var(--h-fg-3); }
+.dl-menu-sep { height: 1px; background: var(--h-line-soft); margin: 4px 6px; }
+.dl-menu-foot {
+  min-height: 36px !important;
+  font-size: 12.5px !important;
+  color: var(--gva-primary-bright) !important;
+}
+.hero-meta-link {
+  display: inline-flex; align-items: center; gap: 4px;
+  color: rgba(186, 200, 224, 0.72) !important;
+  transition: color 0.16s ease;
+}
+.hero-meta-link:hover { color: var(--gva-primary-bright) !important; }
 
 /* ---------- Hero ---------- */
 .hero {
@@ -1377,141 +2067,711 @@ body.gva-nav-scrolled .gva-harness-layout .VPNav .content,
   z-index: -1;
 }
 
-/* ---------- Desktop App Mockup Window ---------- */
+/* ---------- Desktop App Mockup Window（对齐最新 GVA Harness 桌面端 UI） ---------- */
 .app-window {
   display: grid;
-  grid-template-columns: 228px minmax(0, 1fr);
-  grid-template-rows: 40px auto;
-  border-radius: 16px;
-  background: var(--ds-window-bg);
+  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 680px;
+  border-radius: 14px;
+  background: var(--h-bg);
   box-shadow: var(--shadow-window);
   overflow: hidden;
   text-align: left;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--h-line);
 }
-.win-titlebar {
-  grid-column: 1 / -1;
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 0 16px;
-  background: #0d1118;
-  border-bottom: 1px solid var(--line-soft);
-  font-size: 12px; color: var(--text-muted);
+.mac-traffic {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: flex;
+  gap: 7px;
 }
-.traffic { display: flex; gap: 7px; }
-.traffic i { width: 11px; height: 11px; border-radius: 50%; display: block; }
-.traffic i:nth-child(1) { background: #ff5f57; }
-.traffic i:nth-child(2) { background: #febc2e; }
-.traffic i:nth-child(3) { background: #28c840; }
-.win-title { font-family: var(--font-mono); font-size: 11.5px; color: #9aa6ba; }
+.mac-traffic i { width: 10.5px; height: 10.5px; border-radius: 50%; display: block; }
+.mac-traffic i:nth-child(1) { background: #ff5f57; }
+.mac-traffic i:nth-child(2) { background: #febc2e; }
+.mac-traffic i:nth-child(3) { background: #28c840; }
 
 .app-sidebar {
-  background: var(--ds-window-sidebar);
-  border-right: 1px solid var(--line-soft);
-  padding: 14px 10px 12px;
-  display: flex; flex-direction: column; gap: 14px;
-  min-height: 540px;
+  position: relative;
+  z-index: 20;
+  height: 100%;
+  min-height: 0;
+  background: var(--h-panel);
+  border-right: 1px solid var(--h-line);
+  padding: 36px 14px 12px;
+  display: flex; flex-direction: column; gap: 6px;
 }
-.side-group-label { font-size: 11px; color: var(--text-faint); padding: 0 10px; letter-spacing: 0.04em; }
-.side-nav { display: flex; flex-direction: column; gap: 3px; }
+.h-brand {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 0 10px;
+  flex-shrink: 0;
+}
+.h-brand-mark {
+  width: 34px; height: 34px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(91, 142, 247, 0.28);
+  display: grid; place-items: center;
+  padding: 4px; flex: none;
+}
+.h-brand-logo { width: 100%; height: 100%; object-fit: contain; display: block; }
+.h-brand-copy { min-width: 0; }
+.h-brand-title { font-size: 14px; font-weight: 600; line-height: 1.25; color: var(--h-fg); letter-spacing: 0.01em; }
+.h-brand-sub { font-size: 10.5px; color: var(--h-fg-3); margin-top: 2px; line-height: 1.25; }
+
+.side-nav { display: flex; flex-direction: column; gap: 2px; }
 .side-btn {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  width: 100%; min-height: 36px; padding: 7px 10px;
-  border: 0; border-radius: 8px;
+  width: 100%; height: 30px; padding: 0 10px;
+  border: 1px solid transparent; border-radius: 8px;
   background: transparent;
-  color: rgba(226, 233, 246, 0.76);
-  font-size: 13px; text-align: left;
-  transition: background-color 0.16s ease, color 0.16s ease;
+  color: var(--h-fg-2);
+  font-size: 12.5px; font-weight: 500; text-align: left;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
-.side-btn:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
-.side-btn.is-active { background: rgba(34, 100, 242, 0.2); color: #fff; font-weight: 500; }
-.side-btn-left { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
-.side-btn-left .od-icon { color: #8ea0bd; }
-.side-btn.is-active .side-btn-left .od-icon { color: #7ea8ff; }
-.side-pill { font-size: 11px; line-height: 1.4; padding: 0 6px; border-radius: 5px; background: rgba(255, 255, 255, 0.07); color: #b4bfd0; font-variant-numeric: tabular-nums; }
-.side-pill.is-warn { background: var(--warn-soft); color: var(--warn); }
+.side-btn:hover { background: rgba(232, 235, 240, 0.05); color: var(--h-fg); }
+.side-btn.is-active {
+  background: color-mix(in srgb, #2264f2 10%, #151920);
+  border-color: rgba(91, 142, 247, 0.24);
+  color: var(--gva-primary-bright);
+  font-weight: 600;
+}
+.side-btn-left { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.side-btn-right { display: inline-flex; align-items: center; gap: 5px; flex: none; }
+.side-btn-left .od-icon { color: var(--h-fg-3); transition: color 0.14s ease; }
+.side-btn:hover .side-btn-left .od-icon { color: var(--h-fg-2); }
+.side-btn.is-active .side-btn-left .od-icon { color: var(--gva-primary-bright); }
+.side-new-hint {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 5px; color: var(--h-fg-3); opacity: 0.65;
+}
+.side-pill {
+  font-size: 10.5px; line-height: 1; min-width: 22px; height: 18px; padding: 0 6px;
+  border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(232, 235, 240, 0.06); border: 1px solid var(--h-line-soft);
+  color: var(--h-fg-3); font-variant-numeric: tabular-nums;
+}
+.side-btn.is-active .side-pill:not(.is-warn) {
+  background: rgba(34, 100, 242, 0.18);
+  border-color: rgba(91, 142, 247, 0.34);
+  color: var(--gva-primary-bright);
+  font-weight: 600;
+}
+.side-pill.is-warn {
+  background: rgba(227, 180, 94, 0.14);
+  border-color: rgba(227, 180, 94, 0.3);
+  color: var(--warn);
+}
+.nav-beta-tag {
+  font-size: 9.5px; font-weight: 600; letter-spacing: 0.02em; line-height: 1;
+  padding: 2px 5px; border-radius: 999px;
+  background: rgba(227, 180, 94, 0.16);
+  border: 1px solid rgba(227, 180, 94, 0.36);
+  color: var(--warn);
+  flex: none;
+}
+.side-dash-list {
+  display: flex; flex-direction: column; gap: 2px;
+  margin: 1px 0 3px 12px; padding-left: 8px;
+  border-left: 1px solid var(--h-line-soft);
+}
+.side-dash-item {
+  display: flex; align-items: center; gap: 7px; width: 100%; height: 26px; padding: 0 8px;
+  border: 0; border-radius: 6px; background: transparent;
+  color: var(--h-fg-2); font-size: 12px; text-align: left;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.side-dash-item:hover { background: var(--h-surface-hi); color: var(--h-fg); }
+.side-dash-item.is-active { background: var(--gva-primary-soft); color: var(--gva-primary-bright); font-weight: 500; }
+.side-dash-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--gva-primary-bright); flex: none; }
+.side-dash-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-dash-star { color: var(--warn); flex: none; }
+
+.nav-more-wrap { position: relative; margin-top: 1px; }
+.nav-more-chev { color: var(--h-fg-3); transition: transform 0.14s ease, color 0.14s ease; }
+.nav-more-chev.open { transform: rotate(180deg); color: var(--gva-primary-bright); }
+.nav-more-active-label {
+  max-width: 82px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 10.5px; line-height: 17px; padding: 0 5px; border-radius: 4px;
+  color: var(--gva-primary-bright); background: var(--gva-primary-soft);
+  border: 1px solid rgba(91, 142, 247, 0.28); font-weight: 500;
+}
+.nav-more-popover {
+  position: absolute; left: -2px; right: -2px; top: calc(100% + 6px); z-index: 60;
+  background: var(--h-bg-elev); border: 1px solid var(--h-line); border-radius: 10px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  padding: 6px; display: flex; flex-direction: column; gap: 2px;
+}
+.nav-more-pop-head { font-size: 10.5px; font-weight: 500; color: var(--h-fg-3); padding: 4px 8px 5px; }
+
+.side-rule { height: 1px; background: var(--h-line-soft); margin: 6px 0 4px; flex: none; }
 .side-section { display: flex; flex-direction: column; gap: 4px; }
-.conv-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 7px; font-size: 12.5px; color: #9aa6b9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.conv-item.is-current { color: #e5ebf7; background: rgba(255, 255, 255, 0.04); }
-.conv-item::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #3f4a5e; flex: none; }
-.conv-item.is-current::before { background: var(--gva-primary-bright); }
-.side-status { margin-top: auto; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, 0.025); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; }
-.mcp-line { display: flex; align-items: center; gap: 6px; color: #d9e3f5; font-weight: 500; }
-.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; box-shadow: 0 0 0 3px rgba(63, 206, 122, 0.14); }
-.mcp-url { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); }
+.side-conv-section { flex: 1; min-height: 0; }
+.side-conv-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
+.side-conv-head-left { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--h-fg-3); }
+.side-conv-count { font-weight: 400; font-size: 10.5px; color: var(--h-fg-3); font-variant-numeric: tabular-nums; }
+.side-conv-actions { display: inline-flex; align-items: center; gap: 7px; color: var(--h-fg-3); }
+.h-project-row {
+  display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 6px;
+  border-radius: 6px; color: var(--h-fg); font-size: 12px; font-weight: 500;
+}
+.h-proj-chev { color: var(--h-fg-3); }
+.h-proj-folder { color: var(--gva-primary-bright); opacity: 0.88; }
+.h-proj-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-proj-count { font-size: 10.5px; color: var(--h-fg-3); font-variant-numeric: tabular-nums; }
+.h-project-children {
+  display: flex; flex-direction: column; gap: 2px;
+  margin-left: 11px; padding-left: 8px;
+  border-left: 1px solid var(--h-line-soft);
+}
+.conv-item {
+  display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px;
+  border-radius: 6px; border: 1px solid transparent;
+  font-size: 12px; color: var(--h-fg-2); cursor: pointer;
+}
+.conv-item:hover { background: rgba(232, 235, 240, 0.04); color: var(--h-fg); }
+.conv-item.is-current {
+  color: var(--h-fg); font-weight: 500;
+  background: var(--h-surface); border-color: var(--h-line-soft);
+}
+.conv-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conv-time { font-size: 10px; color: var(--h-fg-3); flex: none; font-variant-numeric: tabular-nums; }
+.conv-live-dot {
+  width: 6px; height: 6px; border-radius: 50%; flex: none;
+  background: var(--gva-primary);
+  box-shadow: 0 0 0 0 rgba(34, 100, 242, 0.6);
+  animation: sideDotPulse 1.4s ease-out infinite;
+}
+@keyframes sideDotPulse {
+  0% { box-shadow: 0 0 0 0 rgba(34, 100, 242, 0.6); }
+  70% { box-shadow: 0 0 0 5px rgba(34, 100, 242, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(34, 100, 242, 0); }
+}
 
-.app-main { display: flex; flex-direction: column; min-width: 0; background: var(--ds-window-bg); }
-.app-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line-soft); flex-wrap: wrap; }
-.topbar-title { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--text-strong); font-size: 13.5px; font-weight: 600; }
-.env-chip { font-size: 11px; font-weight: 400; padding: 2px 8px; border-radius: 6px; color: var(--warn); background: var(--warn-soft); border: 1px solid rgba(230, 180, 92, 0.24); }
-.topbar-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.tool-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: #c6d0e2; padding: 4px 9px; border-radius: 7px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line-soft); }
-.tool-chip.blue { color: #8fb4ff; background: rgba(34, 100, 242, 0.12); border-color: rgba(79, 134, 255, 0.24); }
+.side-account-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--h-line-soft);
+}
+.h-account-trigger {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 8px; border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+}
+.h-account-avatar-wrap { position: relative; flex: none; }
+.h-account-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--gva-primary-soft);
+  border: 1px solid rgba(91, 142, 247, 0.3);
+  color: var(--gva-primary-bright);
+  font-size: 12.5px; font-weight: 600;
+  display: grid; place-items: center;
+}
+.h-account-dot {
+  position: absolute; right: -1px; bottom: -1px;
+  width: 9px; height: 9px; border-radius: 50%;
+  border: 2px solid var(--h-panel);
+  background: var(--ok);
+}
+.h-account-info { flex: 1; min-width: 0; }
+.h-account-name { font-size: 12.5px; font-weight: 600; color: var(--h-fg); line-height: 1.3; }
+.h-account-sub { font-size: 11px; color: var(--h-fg-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.h-account-chev { color: var(--h-fg-3); flex: none; }
 
-.app-body { padding: 20px 22px 22px; flex: 1 1 auto; }
-.msg-user { margin-left: auto; max-width: 82%; width: fit-content; padding: 10px 14px; border-radius: 12px 12px 4px 12px; background: rgba(34, 100, 242, 0.22); border: 1px solid rgba(79, 134, 255, 0.26); color: #eef3ff; font-size: 13.5px; line-height: 1.6; }
-.msg-assistant { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
-.msg-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); flex-wrap: wrap; }
-.avatar-h { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(135deg, #3474f6, #1b52d4); color: #fff; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
-.msg-text { font-size: 13.5px; color: #dde5f3; line-height: 1.65; }
+.dot { width: 6px; height: 6px; border-radius: 999px; background: var(--ok); flex: none; display: inline-block; }
 
-.mini-panel { border: 1px solid var(--line); background: rgba(255, 255, 255, 0.02); border-radius: 12px; padding: 14px 16px; }
-.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; font-size: 12.5px; font-weight: 600; color: #e8eefb; flex-wrap: wrap; }
-.panel-tag { font-size: 11px; font-weight: 400; color: var(--text-muted); font-family: var(--font-mono); }
+.app-main {
+  display: flex; flex-direction: column;
+  min-width: 0; min-height: 0; height: 100%;
+  overflow: hidden;
+  background: var(--h-bg);
+}
+.app-topbar {
+  height: 46px; flex: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 0 16px;
+  background: var(--h-bg);
+  border-bottom: 1px solid var(--h-line-soft);
+}
+.topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.top-icon-group { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.top-icon-solo {
+  width: 28px; height: 28px; border-radius: 6px;
+  display: grid; place-items: center;
+  color: var(--h-fg-2); background: transparent;
+}
+.top-icon-solo.is-accent { color: var(--gva-primary-bright); }
+.topbar-title { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--h-fg); font-size: 13.5px; font-weight: 600; }
+.topbar-tools { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.top-env-trigger {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px;
+  border-radius: 6px; color: var(--h-fg-2); font-size: 12px; font-weight: 500;
+  background: transparent; border: 1px solid transparent;
+}
+.top-actions-sep { width: 1px; height: 14px; background: var(--h-line-soft); margin: 0 2px; flex: none; }
 
-.bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: end; height: 116px; padding-top: 8px; }
+.app-body {
+  padding: 18px 24px 20px;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--h-line) transparent;
+}
+.app-body::-webkit-scrollbar { width: 6px; }
+.app-body::-webkit-scrollbar-track { background: transparent; }
+.app-body::-webkit-scrollbar-thumb { background: var(--h-line); border-radius: 3px; }
+.app-body::-webkit-scrollbar-thumb:hover { background: var(--h-fg-3); }
+.h-chat-stream { display: flex; flex-direction: column; gap: 14px; }
+
+/* 用户消息气泡（对齐 ChatWorkspace .msg-user .bubble） */
+.msg-user {
+  margin-left: auto; max-width: 82%; width: fit-content;
+  padding: 9px 14px;
+  border-radius: 10px 10px 4px 10px;
+  background: color-mix(in srgb, #5b8ef7 7%, #151920);
+  border: 1px solid color-mix(in srgb, #5b8ef7 22%, #242a34);
+  color: var(--h-fg); font-size: 13px; line-height: 1.55;
+}
+.msg-text { font-size: 13px; color: var(--h-fg); line-height: 1.6; margin: 0; }
+
+/* 助手结构化回复卡片 + 最新 GVA 品牌蓝绿流光边（对齐 ChatWorkspace .answer） */
+.h-answer {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--h-line);
+  border-radius: 12px;
+  background: var(--h-surface);
+  overflow: visible;
+  transition: border-color 0.25s ease;
+}
+.h-answer-shell {
+  position: relative;
+  z-index: 1;
+  border-radius: 11px;
+  background: var(--h-surface);
+  overflow: hidden;
+}
+.h-answer.is-streaming { border-color: transparent; }
+.h-answer.is-streaming::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 13.5px;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    conic-gradient(
+      from var(--gva-answer-aura-angle) at 50% 50%,
+      transparent 0deg,
+      rgba(48, 126, 200, 0.11) 155deg,
+      rgba(48, 126, 200, 0.65) 210deg,
+      rgba(74, 152, 214, 0.72) 250deg,
+      rgba(62, 168, 148, 0.68) 292deg,
+      rgba(84, 192, 142, 0.62) 330deg,
+      rgba(84, 192, 142, 0.11) 352deg,
+      transparent 360deg
+    ),
+    rgba(74, 152, 214, 0.14);
+  animation: gvaAnswerAuraOrbit 3.6s linear infinite;
+}
+.h-answer.is-streaming::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 14px;
+  z-index: -1;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--gva-answer-aura-angle) at 50% 50%,
+    transparent 0deg,
+    transparent 175deg,
+    rgba(48, 126, 200, 0.46) 215deg,
+    rgba(74, 152, 214, 0.52) 252deg,
+    rgba(62, 168, 148, 0.48) 294deg,
+    rgba(84, 192, 142, 0.46) 332deg,
+    transparent 356deg,
+    transparent 360deg
+  );
+  filter: blur(6.5px);
+  opacity: 0.44;
+  animation: gvaAnswerAuraOrbit 3.6s linear infinite;
+}
+@keyframes gvaAnswerAuraOrbit {
+  from { --gva-answer-aura-angle: 0deg; }
+  to { --gva-answer-aura-angle: 360deg; }
+}
+.h-spin { animation: hSpinKeyframes 0.9s linear infinite; }
+@keyframes hSpinKeyframes { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+.h-exec-trace { border-bottom: 1px solid var(--h-line-soft); }
+.h-exec-trace-bar {
+  width: 100%; min-height: 36px; padding: 6px 14px;
+  border: 0; background: transparent; text-align: left;
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12px; color: var(--h-fg-3);
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.h-exec-trace-bar:hover { background: rgba(232, 235, 240, 0.03); color: var(--h-fg-2); }
+.h-trace-chev { color: var(--h-fg-3); flex: none; transition: transform 0.16s ease; }
+.h-trace-chev.open { transform: rotate(90deg); }
+.h-trace-spin { color: var(--gva-primary-bright); flex: none; }
+.h-trace-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h-trace-text code { font-size: 11.5px; color: var(--h-fg-2); }
+.h-trace-inline-st { margin-left: 6px; font-size: 11px; font-weight: 500; color: var(--gva-primary-bright); }
+.h-trace-stage { font-size: 11.5px; font-weight: 500; color: var(--gva-primary-bright); font-family: var(--font-mono); white-space: nowrap; }
+.h-exec-trace-panel {
+  padding: 6px 14px 10px;
+  border-top: 1px solid var(--h-line-soft);
+  background: rgba(232, 235, 240, 0.015);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.h-trace-row { display: flex; align-items: center; gap: 8px; font-size: 11.5px; }
+.h-trace-tool { color: var(--h-fg); font-weight: 600; font-family: var(--font-mono); }
+.h-trace-cmd { color: var(--h-fg-3); font-family: var(--font-mono); }
+.h-trace-st-ok { margin-left: auto; color: var(--ok); font-size: 11px; }
+
+.h-answer-body { padding: 12px 16px 12px; display: flex; flex-direction: column; gap: 10px; }
+
+/* 新版 InlineChartCard 暗色扁平图表（对齐 InlineChartCard.vue + 0edd49e） */
+.h-chart-card {
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--h-line);
+  background: var(--h-bg);
+}
+.h-chart-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 10px; flex-wrap: wrap;
+}
+.h-chart-head-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.h-chart-title { font-size: 12.5px; font-weight: 600; color: var(--h-fg); }
+.h-chart-kind-pill {
+  font-size: 10px; padding: 1px 6px; border-radius: 999px;
+  background: var(--gva-primary-soft); color: var(--gva-primary-bright); font-weight: 500;
+}
+.h-chart-head-actions { display: flex; align-items: center; gap: 6px; }
+.h-chart-act-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 7px; border-radius: 6px;
+  border: 1px solid var(--h-line-soft); background: var(--h-bg-elev);
+  color: var(--h-fg-3); font-size: 10.5px;
+}
+
+.bars-stage { position: relative; padding-top: 6px; }
+.bars-gridlines {
+  position: absolute; left: 0; right: 0; top: 22px; bottom: 24px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  pointer-events: none;
+}
+.bars-gridlines i { display: block; border-top: 1px dashed var(--h-line-soft); }
+.bars {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px; align-items: end; height: 120px;
+}
 .bar-col { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
-.bar-val { font-size: 11px; color: #cbd7ee; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bar-fill { width: 100%; max-width: 52px; border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, #5b93ff 0%, #235fe0 100%); transform-origin: center bottom; animation: barGrow 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.bar-val { font-size: 11px; color: var(--h-fg-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bar-track {
+  width: 100%; max-width: 34px; flex: 1; min-height: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.035);
+  display: flex; align-items: flex-end; overflow: hidden;
+}
+.bar-fill {
+  width: 100%;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, #4b82f6 0%, rgba(75, 130, 246, 0.72) 100%);
+  transform-origin: center bottom;
+  animation: barGrow 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
 .bar-col:nth-child(1) .bar-fill { animation-delay: 0.05s; }
 .bar-col:nth-child(2) .bar-fill { animation-delay: 0.15s; }
 .bar-col:nth-child(3) .bar-fill { animation-delay: 0.25s; }
 .bar-col:nth-child(4) .bar-fill { animation-delay: 0.35s; }
 @keyframes barGrow { from { transform: scaleY(0); opacity: 0.3; } to { transform: scaleY(1); opacity: 1; } }
+.bar-label { font-size: 11px; color: var(--h-fg-3); }
 
-.tool-trace { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 11px; color: #9fb9ea; padding: 6px 10px; border-radius: 8px; background: rgba(34, 100, 242, 0.08); border: 1px solid rgba(79, 134, 255, 0.18); position: relative; overflow: hidden; }
-.tool-trace::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(120, 168, 255, 0.16), transparent); transform: translateX(-100%); animation: traceSweep 2.4s ease-in-out infinite; }
-@keyframes traceSweep { to { transform: translateX(100%); } }
+.h-answer-foot {
+  display: flex; align-items: center; gap: 4px;
+  padding-top: 8px; border-top: 1px solid var(--h-line-soft);
+}
+.h-foot-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 6px; color: var(--h-fg-3);
+}
+.h-foot-sep { width: 1px; height: 12px; background: var(--h-line-soft); margin: 0 4px; }
+.h-foot-meta { font-size: 11px; color: var(--h-fg-3); }
+
+.mini-panel { border: 1px solid var(--h-line); background: var(--h-surface); border-radius: 10px; padding: 14px 16px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; font-size: 12.5px; font-weight: 600; color: var(--h-fg); flex-wrap: wrap; }
+.panel-tag { font-size: 11px; font-weight: 400; color: var(--h-fg-3); font-family: var(--font-mono); }
+
 .demo-item { transition: opacity 0.6s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1); }
 .app-window.is-cycling .demo-item { opacity: 0; transform: translateY(16px); transition: opacity 0.22s ease-in, transform 0.22s ease-in; }
 .app-window.is-cycling .bar-fill { animation: none; transform: scaleY(0); opacity: 0; }
-.type-caret { display: inline-block; width: 2px; height: 1.05em; background: #7ea8ff; vertical-align: -0.15em; margin-left: 2px; animation: caretBlink 0.85s steps(1) infinite; }
+.type-caret { display: inline-block; width: 2px; height: 1.05em; background: var(--gva-primary-bright); vertical-align: -0.15em; margin-left: 2px; animation: caretBlink 0.85s steps(1) infinite; }
 @keyframes caretBlink { 50% { opacity: 0; } }
-.bar-label { font-size: 11px; color: var(--text-muted); }
 
-.approval-card { border: 1px solid rgba(230, 180, 92, 0.32); background: linear-gradient(180deg, rgba(230, 180, 92, 0.07) 0%, rgba(230, 180, 92, 0.02) 100%), #131821; border-radius: 12px; overflow: hidden; }
-.approval-card.is-done { border-color: rgba(63, 206, 122, 0.36); background: rgba(63, 206, 122, 0.05); }
-.approval-card.is-denied { border-color: rgba(242, 125, 125, 0.3); background: rgba(242, 125, 125, 0.04); }
-.approval-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line-soft); font-size: 13px; font-weight: 600; color: #f5d394; }
-.approval-card.is-done .approval-head { color: #7ee2a4; }
-.approval-card.is-denied .approval-head { color: #f59a9a; }
-.approval-status-pill { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 6px; background: var(--warn-soft); color: var(--warn); white-space: nowrap; }
-.approval-card.is-done .approval-status-pill { background: var(--ok-soft); color: var(--ok); }
-.approval-card.is-denied .approval-status-pill { background: var(--danger-soft); color: var(--danger); }
-.approval-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
-.cmd-line { font-family: var(--font-mono); font-size: 12px; color: #e4ecfb; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
-.cmd-badge { font-family: var(--font-sans); font-size: 11px; padding: 1px 7px; border-radius: 5px; background: rgba(34, 100, 242, 0.18); color: #8fb4ff; }
-.code-box { margin: 0; padding: 10px 12px; border-radius: 8px; background: #0b0e14; border: 1px solid var(--line-soft); font-family: var(--font-mono); font-size: 11.5px; line-height: 1.65; color: #b8c5db; overflow-x: auto; white-space: pre; }
-.redacted { color: #f0b86b; display: inline-block; }
-.approval-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.abtn { min-height: 34px; padding: 6px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 500; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05); color: #e9effb; transition: background-color 0.16s ease, border-color 0.16s ease; }
-.abtn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
-.abtn.allow { background: var(--gva-primary); border-color: transparent; color: #fff; }
-.abtn.allow:hover:not(:disabled) { background: var(--gva-primary-hover); }
-.abtn.deny { color: #f09595; background: transparent; }
-.abtn.deny:hover:not(:disabled) { background: var(--danger-soft); }
+/* 新版三层审批卡片（对齐 ApprovalCard.vue） */
+.approval-card {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--h-line);
+  background: var(--h-bg-elev);
+  padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 12px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.approval-card.is-done { border-color: rgba(91, 201, 125, 0.38); }
+.approval-card.is-denied { border-color: rgba(224, 119, 119, 0.36); }
+.ac-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.ac-head-main { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.ac-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ac-title-group { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.ac-title { font-size: 14px; font-weight: 600; color: var(--h-fg); line-height: 1.35; }
+.ac-risk-tag { font-size: 10.5px; font-weight: 500; line-height: 1; padding: 3px 7px; border-radius: 5px; }
+.ac-risk-tag.risk-medium { background: rgba(227, 180, 94, 0.14); color: var(--warn); }
+.ac-meta-line { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--h-fg-3); }
+.ac-meta-dot { opacity: 0.45; }
+.approval-status-pill {
+  font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 999px;
+  background: rgba(227, 180, 94, 0.14); border: 1px solid rgba(227, 180, 94, 0.28);
+  color: var(--warn); white-space: nowrap;
+}
+.approval-card.is-done .approval-status-pill {
+  background: rgba(91, 201, 125, 0.14); border-color: rgba(91, 201, 125, 0.3); color: var(--ok);
+}
+.approval-card.is-denied .approval-status-pill {
+  background: rgba(224, 119, 119, 0.14); border-color: rgba(224, 119, 119, 0.3); color: var(--danger);
+}
+
+.ac-summary-box {
+  padding: 10px 12px; border-radius: 10px;
+  background: rgba(232, 235, 240, 0.025);
+  border: 1px solid var(--h-line-soft);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.ac-summary-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; color: var(--h-fg-3); }
+.ac-summary-tag svg { color: var(--gva-primary-bright); }
+.ac-summary-text { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--h-fg); }
+
+.ac-section { display: flex; flex-direction: column; gap: 4px; }
+.ac-section-head { display: flex; align-items: center; justify-content: space-between; }
+.ac-section-title { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--h-fg); }
+.ac-count-text { font-size: 11px; font-weight: 400; color: var(--h-fg-3); font-variant-numeric: tabular-nums; }
+.ac-kv-list { display: flex; flex-direction: column; }
+.ac-kv-row {
+  display: grid; grid-template-columns: minmax(84px, 116px) 1fr; gap: 10px;
+  padding: 6px 0; border-bottom: 1px solid var(--h-line-soft); align-items: baseline;
+}
+.ac-kv-label { font-size: 12px; color: var(--h-fg-3); display: inline-flex; align-items: center; gap: 3px; }
+.ac-req-dot { color: var(--danger); font-weight: 600; }
+.ac-kv-value { font-size: 12.5px; color: var(--h-fg); font-weight: 500; min-width: 0; }
+.ac-val-em { color: var(--gva-primary-bright); font-weight: 600; }
+.ac-redacted-tag {
+  display: inline-block; font-size: 11px; font-weight: 400; padding: 1px 7px; border-radius: 5px;
+  background: var(--h-surface-hi); color: var(--h-fg-3);
+}
+
+.ac-tech-box { display: flex; flex-direction: column; gap: 6px; }
+.ac-tech-toggle {
+  width: 100%; display: flex; align-items: center; gap: 5px;
+  padding: 2px 0; border: 0; background: transparent;
+  color: var(--h-fg-3); font-size: 11.5px; text-align: left;
+  transition: color 0.14s ease;
+}
+.ac-tech-toggle:hover { color: var(--h-fg); }
+.ac-tech-chev { transition: transform 0.16s ease; flex: none; }
+.ac-tech-chev.open { transform: rotate(90deg); }
+.ac-tech-label { font-weight: 500; }
+.ac-tech-brief { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--h-fg-3); }
+.ac-tech-panel { padding: 10px 12px; border-radius: 9px; background: var(--h-surface-hi); }
+.code-box {
+  margin: 0; padding: 9px 11px; border-radius: 7px;
+  background: var(--h-bg); border: 1px solid var(--h-line-soft);
+  font-family: var(--font-mono); font-size: 11px; line-height: 1.6;
+  color: var(--h-fg-2); overflow-x: auto; white-space: pre;
+}
+.redacted { color: var(--warn); display: inline-block; }
+
+.ac-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-top: 2px; }
+.ac-actions-left, .ac-actions-right { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.ac-btn-ghost, .ac-btn-ghost-danger {
+  display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px;
+  border-radius: 7px; border: 1px solid transparent; background: transparent;
+  font-size: 12px; font-weight: 500; transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.ac-btn-ghost { color: var(--h-fg-2); }
+.ac-btn-ghost:hover:not(:disabled) { background: var(--h-surface-hi); color: var(--gva-primary-bright); }
+.ac-btn-ghost-danger {
+  background: rgba(224, 119, 119, 0.11); border-color: rgba(224, 119, 119, 0.28);
+  color: var(--danger); padding: 0 12px;
+}
+.ac-btn-ghost-danger:hover:not(:disabled) { background: rgba(224, 119, 119, 0.18); border-color: rgba(224, 119, 119, 0.42); }
+.ac-btn-ghost:disabled, .ac-btn-ghost-danger:disabled { opacity: 0.45; cursor: not-allowed; }
+.abtn {
+  height: 30px; padding: 0 12px; border-radius: 7px; font-size: 12px; font-weight: 500;
+  border: 1px solid var(--h-line); background: #161b23; color: var(--h-fg);
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.abtn:hover:not(:disabled) { background: rgba(34, 100, 242, 0.12); border-color: rgba(34, 100, 242, 0.42); color: var(--gva-primary-bright); }
+.abtn.allow { background: var(--gva-primary); border-color: var(--gva-primary); color: #fff; }
+.abtn.allow:hover:not(:disabled) { background: var(--gva-primary-hover); border-color: var(--gva-primary-hover); color: #fff; }
 .abtn:disabled { opacity: 0.45; cursor: not-allowed; }
-.reset-link { margin-left: auto; background: none; border: 0; color: var(--text-muted); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; padding: 6px 4px; }
-.reset-link:hover { color: #fff; }
+.reset-link { background: none; border: 0; color: var(--h-fg-3); font-size: 11.5px; text-decoration: underline; text-underline-offset: 3px; padding: 4px; }
+.reset-link:hover { color: var(--h-fg); }
 
-.composer { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px 10px 14px; border-radius: 11px; border: 1px solid var(--line); background: #131924; color: var(--text-muted); font-size: 12.5px; }
-.composer-send { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 7px; background: var(--gva-primary); color: #fff; border: 0; flex: none; }
+/* 新版底部固定悬浮输入框（对齐 ChatWorkspace .composer + .composer-box） */
+.h-composer-wrap {
+  position: relative;
+  flex: none;
+  padding: 10px 24px 16px;
+  background: var(--h-bg);
+}
+.h-composer-wrap::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 100%; height: 26px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent 0%, rgba(12, 14, 18, 0.72) 55%, var(--h-bg) 100%);
+}
+.composer-box {
+  border: 1px solid var(--h-line);
+  border-radius: 16px;
+  background: var(--h-surface);
+  padding: 12px 15px 9px;
+  display: flex; flex-direction: column; gap: 9px;
+}
+.composer-placeholder {
+  font-size: 12.5px; color: var(--h-fg-3); line-height: 1.5;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.composer-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding-top: 7px; border-top: 1px solid var(--h-line-soft); flex-wrap: wrap;
+}
+.composer-left, .composer-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.composer-plus-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 7px;
+  border: 1px solid var(--h-line-soft); background: transparent; color: var(--h-fg-2);
+}
+.h-btn-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px;
+  border-radius: 6px; border: 1px solid var(--h-line); background: var(--h-surface-hi);
+  font-size: 11.5px; color: var(--h-fg-2); white-space: nowrap;
+}
+.h-btn-chip .h-chip-chev { color: var(--h-fg-3); }
+.h-btn-chip.mono { font-family: var(--font-mono); font-size: 10.5px; color: var(--h-fg); }
+.h-source-pill {
+  font-family: var(--font-sans); font-size: 9.5px; font-weight: 600; line-height: 1.35;
+  padding: 0 5px; border-radius: 4px;
+}
+.h-source-pill.managed {
+  background: rgba(91, 201, 125, 0.15); border: 1px solid rgba(91, 201, 125, 0.32); color: var(--ok);
+}
+.composer-send {
+  display: inline-flex; align-items: center; gap: 6px; height: 27px; padding: 0 12px;
+  border-radius: 6px; background: var(--gva-primary); color: #fff; border: 0;
+  font-size: 12px; font-weight: 500; flex: none;
+  transition: background-color 0.14s ease;
+}
+.composer-send:hover { background: var(--gva-primary-hover); }
 
-.kv-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); font-size: 12.5px; color: #d4dded; }
+/* 业务驾驶舱（Beta）预览 */
+.h-dash-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.h-chart-act-btn.is-accent-btn {
+  color: var(--gva-primary-bright);
+  background: var(--gva-primary-soft);
+  border-color: rgba(91, 142, 247, 0.32);
+}
+.h-kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.h-kpi-item {
+  padding: 11px 13px; border-radius: 8px;
+  border: 1px solid var(--h-line-soft);
+  background: color-mix(in srgb, #1b2028 56%, #151920);
+}
+.h-kpi-label { font-size: 11px; color: var(--h-fg-3); }
+.h-kpi-val-row { display: flex; align-items: baseline; gap: 4px; margin-top: 4px; }
+.h-kpi-val { font-size: 19px; font-weight: 600; color: var(--h-fg); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.h-kpi-unit { font-size: 11px; color: var(--h-fg-3); }
+.h-kpi-delta { margin-top: 4px; font-size: 11px; font-weight: 500; font-family: var(--font-mono); }
+.h-kpi-delta.up { color: var(--ok); }
+.h-kpi-delta.flat { color: var(--h-fg-3); }
+
+/* 二级子页公共组件（轻量指标带 / 定时卡片 / 方法胶囊） */
+.h-subpage { display: flex; flex-direction: column; gap: 12px; }
+.h-metrics-strip {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 10px 14px; border-radius: 10px;
+  border: 1px solid var(--h-line); background: var(--h-bg-elev);
+}
+.h-metric { display: flex; flex-direction: column; gap: 2px; }
+.h-metric-label { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--h-fg-3); }
+.h-metric-val { font-size: 16px; font-weight: 600; color: var(--h-fg); font-variant-numeric: tabular-nums; line-height: 1.25; }
+.h-metric-val.is-ok { color: var(--ok); }
+.h-metric-val.is-warn { color: var(--warn); }
+.h-metric-val.is-accent { color: var(--gva-primary-bright); }
+.h-metric-val.is-danger { color: var(--danger); }
+.h-metric-div { width: 1px; height: 24px; background: var(--h-line-soft); }
+.h-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.h-dot.is-ok { background: var(--ok); }
+.h-dot.is-warn { background: var(--warn); }
+.h-dot.is-accent { background: var(--gva-primary-bright); }
+.h-dot.is-danger { background: var(--danger); }
+
+.h-subtabs { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--h-line-soft); padding-bottom: 8px; flex-wrap: wrap; }
+.h-subtab {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 6px;
+  font-size: 12px; color: var(--h-fg-2);
+}
+.h-subtab.is-active { background: var(--gva-primary-soft); color: var(--gva-primary-bright); font-weight: 500; }
+.h-subtab i { font-style: normal; font-size: 10.5px; opacity: 0.8; font-variant-numeric: tabular-nums; }
+
+.h-callout-hint {
+  display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: 10px;
+  background: rgba(34, 100, 242, 0.09); border: 1px solid rgba(34, 100, 242, 0.26);
+  color: var(--h-fg-2); font-size: 12px; line-height: 1.5;
+}
+.h-callout-hint svg { color: var(--gva-primary-bright); flex: none; }
+
+.h-sched-list { display: flex; flex-direction: column; gap: 10px; }
+.h-sched-card {
+  padding: 13px 15px; border-radius: 10px;
+  background: var(--h-bg-elev); border: 1px solid var(--h-line);
+  display: flex; flex-direction: column; gap: 7px;
+}
+.h-sched-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.h-sched-top strong { font-size: 13px; font-weight: 600; color: var(--h-fg); }
+.h-sched-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ok); }
+.h-switch-track {
+  width: 28px; height: 15px; border-radius: 999px; background: var(--ok);
+  display: inline-flex; align-items: center; justify-content: flex-end; padding: 2px;
+}
+.h-switch-track b { width: 11px; height: 11px; border-radius: 50%; background: #fff; display: block; }
+.h-sched-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11.5px; color: var(--h-fg-3); }
+.h-sched-meta code { font-size: 11px; padding: 1px 5px; border-radius: 4px; background: var(--h-surface-hi); color: var(--h-fg-2); }
+.h-sched-meta .is-ok { color: var(--ok); }
+.h-sched-prompt { font-size: 12px; color: var(--h-fg-2); line-height: 1.55; }
+
+.h-method {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 42px; height: 19px; padding: 0 5px; border-radius: 5px;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 600; flex: none;
+}
+.h-method.method-get { background: rgba(91, 201, 125, 0.14); color: var(--ok); border: 1px solid rgba(91, 201, 125, 0.28); }
+.h-method.method-post { background: rgba(91, 142, 247, 0.15); color: var(--gva-primary-bright); border: 1px solid rgba(91, 142, 247, 0.3); }
+
+.kv-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--h-line-soft); font-size: 12.5px; color: var(--h-fg-2); }
 .kv-row:last-child { border-bottom: 0; }
-.tag-ok { font-size: 11px; padding: 2px 8px; border-radius: 5px; background: var(--ok-soft); color: var(--ok); white-space: nowrap; }
-.tag-blue { font-size: 11px; padding: 2px 8px; border-radius: 5px; background: rgba(34, 100, 242, 0.16); color: #8fb4ff; white-space: nowrap; }
-.tag-warn { font-size: 11px; padding: 2px 8px; border-radius: 5px; background: var(--warn-soft); color: var(--warn); white-space: nowrap; }
-.tag-muted { font-size: 11px; padding: 2px 8px; border-radius: 5px; background: rgba(255, 255, 255, 0.07); color: #c2cddd; white-space: nowrap; }
+.tag-ok { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(91, 201, 125, 0.13); border: 1px solid rgba(91, 201, 125, 0.26); color: var(--ok); white-space: nowrap; }
+.tag-blue { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(91, 142, 247, 0.14); border: 1px solid rgba(91, 142, 247, 0.28); color: var(--gva-primary-bright); white-space: nowrap; }
+.tag-warn { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(227, 180, 94, 0.14); border: 1px solid rgba(227, 180, 94, 0.28); color: var(--warn); white-space: nowrap; }
+.tag-muted { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--h-surface-hi); border: 1px solid var(--h-line); color: var(--h-fg-2); white-space: nowrap; }
 
 /* ---------- Sections ---------- */
 .section { padding: 96px 0; border-top: 1px solid var(--line-soft); position: relative; background: #0a0b0e; }
@@ -1575,38 +2835,39 @@ body.gva-nav-scrolled .gva-harness-layout .VPNav .content,
 .bento-card > * { position: relative; }
 .bento-card h3 { margin: 0 0 10px; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; color: var(--text-strong); line-height: 1.35; }
 .bento-card > p { margin: 0; font-size: 15px; line-height: 1.7; color: var(--text-muted); max-width: 44ch; }
-.bento-visual { margin-top: 28px; border-radius: 14px; background: #0b0f17; border: 1px solid var(--line-soft); padding: 18px; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.bento-visual { margin-top: 28px; border-radius: 14px; background: var(--h-bg); border: 1px solid var(--h-line); padding: 18px; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
 
 .cap-tree { display: flex; flex-direction: column; gap: 8px; }
-.cap-module { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #131925; border: 1px solid var(--line-soft); font-size: 13px; color: #dde6f5; }
+.cap-module { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--h-surface); border: 1px solid var(--h-line-soft); font-size: 13px; color: var(--h-fg); }
 .cap-module.is-locked { opacity: 0.62; border-style: dashed; }
 .cap-module-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.mod-icon { width: 28px; height: 28px; border-radius: 7px; flex: none; background: rgba(34, 100, 242, 0.14); color: #7ea8ff; display: inline-flex; align-items: center; justify-content: center; }
-.cap-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-family: var(--font-mono); font-size: 11px; color: #9fb3d9; }
-.cap-flow code { background: rgba(34, 100, 242, 0.12); border: 1px solid rgba(79, 134, 255, 0.2); padding: 4px 8px; border-radius: 6px; color: #a9c5ff; }
+.mod-icon { width: 28px; height: 28px; border-radius: 7px; flex: none; background: var(--gva-primary-soft); color: var(--gva-primary-bright); display: inline-flex; align-items: center; justify-content: center; }
+.mod-icon.is-locked-icon { background: var(--h-surface-hi); color: var(--h-fg-3); }
+.cap-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-family: var(--font-mono); font-size: 11px; color: var(--h-fg-3); }
+.cap-flow code { background: var(--h-surface-hi); border: 1px solid var(--h-line); padding: 4px 8px; border-radius: 6px; color: var(--gva-primary-bright); }
 
 .policy-list { display: flex; flex-direction: column; gap: 8px; }
-.policy-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #121823; border: 1px solid var(--line-soft); font-size: 13px; }
-.policy-row-left { display: flex; align-items: center; gap: 10px; color: #e3ebfa; }
+.policy-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--h-surface); border: 1px solid var(--h-line-soft); font-size: 13px; }
+.policy-row-left { display: flex; align-items: center; gap: 10px; color: var(--h-fg); }
 .policy-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 
-.key-row { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px; background: #131925; border: 1px solid var(--line-soft); }
+.key-row { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px; background: var(--h-surface); border: 1px solid var(--h-line-soft); }
 .key-icon { width: 32px; height: 32px; border-radius: 8px; background: var(--ok-soft); color: var(--ok); display: flex; align-items: center; justify-content: center; flex: none; }
 .key-meta { display: grid; gap: 1px; }
-.key-meta b { font-size: 13px; color: #edf2fc; font-weight: 500; }
-.key-meta small { font-size: 11.5px; color: var(--text-muted); font-family: var(--font-mono); }
-.pii-box { padding: 11px 12px; border-radius: 10px; background: #0d121c; border: 1px solid var(--line-soft); font-family: var(--font-mono); font-size: 12px; display: flex; flex-direction: column; gap: 6px; }
-.pii-old { color: #8894a8; text-decoration: line-through; }
-.pii-new { color: #7ee2a4; }
+.key-meta b { font-size: 13px; color: var(--h-fg); font-weight: 500; }
+.key-meta small { font-size: 11.5px; color: var(--h-fg-3); font-family: var(--font-mono); }
+.pii-box { padding: 11px 12px; border-radius: 10px; background: var(--h-bg-elev); border: 1px solid var(--h-line-soft); font-family: var(--font-mono); font-size: 12px; display: flex; flex-direction: column; gap: 6px; }
+.pii-old { color: var(--h-fg-3); text-decoration: line-through; }
+.pii-new { color: var(--ok); }
 
 .distill-flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 8px; margin-bottom: 12px; }
-.distill-node { padding: 10px 8px; border-radius: 10px; background: #131a28; border: 1px solid var(--line); text-align: center; font-size: 12.5px; color: #e3ebfa; font-weight: 500; }
-.distill-node.is-hl { background: rgba(34, 100, 242, 0.16); border-color: rgba(79, 134, 255, 0.36); color: #bcd3ff; }
-.distill-arrow { color: #5d739c; display: flex; }
+.distill-node { padding: 10px 8px; border-radius: 10px; background: var(--h-surface); border: 1px solid var(--h-line); text-align: center; font-size: 12.5px; color: var(--h-fg); font-weight: 500; }
+.distill-node.is-hl { background: var(--gva-primary-soft); border-color: rgba(91, 142, 247, 0.36); color: var(--gva-primary-bright); }
+.distill-arrow { color: var(--h-fg-3); display: flex; }
 .model-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.model-tag { font-size: 11.5px; color: #b7c4da; padding: 4px 9px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line-soft); }
+.model-tag { font-size: 11.5px; color: var(--h-fg-2); padding: 4px 9px; border-radius: 6px; background: var(--h-surface-hi); border: 1px solid var(--h-line-soft); }
 
-/* 四张能力卡专属循环演示动画 */
+/* 四张能力卡专属循环演示动画（同步最新扁平暗夜色板） */
 .cap-module:not(.is-locked) { animation: capScanRow 7.2s ease-in-out infinite; }
 .bento-card .cap-module:nth-child(2) { animation-delay: 1.2s; }
 .cap-module.is-locked { animation: capLockPulse 7.2s ease-in-out 2.4s infinite; }
@@ -1616,16 +2877,16 @@ body.gva-nav-scrolled .gva-harness-layout .VPNav .content,
 .cap-flow code:nth-of-type(2) { animation-delay: 0.7s; }
 .cap-flow code:nth-of-type(3) { animation-delay: 1.4s; }
 @keyframes capScanRow {
-  0%, 100% { border-color: var(--line-soft); background-color: #131925; transform: translateX(0); }
-  8%, 22% { border-color: rgba(79, 134, 255, 0.5); background-color: rgba(34, 100, 242, 0.13); box-shadow: 0 0 22px -8px rgba(59, 130, 246, 0.55); transform: translateX(4px); }
-  34% { border-color: var(--line-soft); background-color: #131925; transform: translateX(0); }
+  0%, 100% { border-color: var(--h-line-soft); background-color: #151920; transform: translateX(0); }
+  8%, 22% { border-color: rgba(91, 142, 247, 0.48); background-color: rgba(34, 100, 242, 0.12); transform: translateX(4px); }
+  34% { border-color: var(--h-line-soft); background-color: #151920; transform: translateX(0); }
 }
 @keyframes capLockPulse { 0%, 100% { opacity: 0.56; } 10%, 20% { opacity: 0.28; } 32% { opacity: 0.56; } }
-@keyframes capBadgeTick { 0%, 100% { transform: scale(1); } 10%, 20% { transform: scale(1.08); } 32% { transform: scale(1); } }
+@keyframes capBadgeTick { 0%, 100% { transform: scale(1); } 10%, 20% { transform: scale(1.06); } 32% { transform: scale(1); } }
 @keyframes capFlowStep {
-  0%, 100% { background: rgba(34, 100, 242, 0.12); color: #a9c5ff; border-color: rgba(79, 134, 255, 0.2); box-shadow: none; }
-  14%, 30% { background: rgba(79, 134, 255, 0.32); color: #ffffff; border-color: rgba(129, 168, 255, 0.75); box-shadow: 0 0 16px -4px rgba(79, 134, 255, 0.6); }
-  45% { background: rgba(34, 100, 242, 0.12); color: #a9c5ff; border-color: rgba(79, 134, 255, 0.2); box-shadow: none; }
+  0%, 100% { background: #1b2028; color: #5b8ef7; border-color: #242a34; }
+  14%, 30% { background: rgba(34, 100, 242, 0.24); color: #ffffff; border-color: rgba(91, 142, 247, 0.65); }
+  45% { background: #1b2028; color: #5b8ef7; border-color: #242a34; }
 }
 
 .policy-row { position: relative; overflow: hidden; animation: policyRowCycle 6.6s ease-in-out infinite; }
@@ -1636,22 +2897,22 @@ body.gva-nav-scrolled .gva-harness-layout .VPNav .content,
 .policy-row:nth-child(3) .policy-dot { animation-delay: 1.7s; }
 .redacted { animation: redactFlicker 4.2s steps(1, end) infinite; }
 @keyframes policyRowCycle {
-  0%, 100% { background-color: #121823; border-color: var(--line-soft); }
-  10%, 24% { background-color: rgba(255, 255, 255, 0.055); border-color: rgba(255, 255, 255, 0.22); }
-  36% { background-color: #121823; border-color: var(--line-soft); }
+  0%, 100% { background-color: #151920; border-color: var(--h-line-soft); }
+  10%, 24% { background-color: #1b2028; border-color: var(--h-line); }
+  36% { background-color: #151920; border-color: var(--h-line-soft); }
 }
-@keyframes policyDotPing { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.32); } 70% { box-shadow: 0 0 0 7px rgba(255, 255, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); } }
+@keyframes policyDotPing { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.28); } 70% { box-shadow: 0 0 0 7px rgba(255, 255, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); } }
 @keyframes redactFlicker { 0%, 76%, 100% { opacity: 1; filter: blur(0); } 80% { opacity: 0.35; filter: blur(1.5px); } 86% { opacity: 1; filter: blur(0); } 90% { opacity: 0.45; filter: blur(1px); } }
 
 .key-icon { animation: keyShieldBreath 3.2s ease-in-out infinite; }
 .pii-box { position: relative; overflow: hidden; }
-.pii-box::after { content: ""; position: absolute; left: 0; right: 0; top: -40%; height: 38%; pointer-events: none; background: linear-gradient(180deg, transparent 0%, rgba(63, 206, 122, 0.16) 75%, rgba(63, 206, 122, 0.55) 98%, transparent 100%); animation: piiScanSweep 4.6s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+.pii-box::after { content: ""; position: absolute; left: 0; right: 0; top: -40%; height: 38%; pointer-events: none; background: linear-gradient(180deg, transparent 0%, rgba(91, 201, 125, 0.16) 75%, rgba(91, 201, 125, 0.5) 98%, transparent 100%); animation: piiScanSweep 4.6s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
 .pii-new { display: inline-block; animation: piiNewGlow 4.6s ease-in-out infinite; }
 .pii-box > div:nth-child(2) .pii-new { animation-delay: 0.35s; }
 .pii-box > div:nth-child(3) .pii-new { animation-delay: 0.7s; }
-@keyframes keyShieldBreath { 0%, 100% { box-shadow: 0 0 0 0 rgba(63, 206, 122, 0.32); } 55% { box-shadow: 0 0 0 8px rgba(63, 206, 122, 0), 0 0 18px rgba(63, 206, 122, 0.22); } }
+@keyframes keyShieldBreath { 0%, 100% { box-shadow: 0 0 0 0 rgba(91, 201, 125, 0.3); } 55% { box-shadow: 0 0 0 8px rgba(91, 201, 125, 0), 0 0 16px rgba(91, 201, 125, 0.2); } }
 @keyframes piiScanSweep { 0% { top: -42%; opacity: 0; } 10% { opacity: 1; } 62% { top: 104%; opacity: 1; } 70%, 100% { top: 108%; opacity: 0; } }
-@keyframes piiNewGlow { 0%, 100% { color: #7ee2a4; text-shadow: none; } 26%, 42% { color: #b6ffd0; text-shadow: 0 0 12px rgba(63, 206, 122, 0.65); } 58% { color: #7ee2a4; text-shadow: none; } }
+@keyframes piiNewGlow { 0%, 100% { color: #5bc97d; text-shadow: none; } 26%, 42% { color: #9be8b2; text-shadow: 0 0 12px rgba(91, 201, 125, 0.55); } 58% { color: #5bc97d; text-shadow: none; } }
 
 .distill-node { animation: distillNodeRelay 5.4s ease-in-out infinite; }
 .distill-node.is-hl { animation-name: distillNodeRelayHl; animation-delay: 0.85s; }
@@ -1669,41 +2930,43 @@ body.gva-nav-scrolled .gva-harness-layout .VPNav .content,
 .model-tag:nth-child(7) { animation-delay: 1.5s; }
 .model-tag:nth-child(8) { animation-delay: 1.75s; }
 @keyframes distillNodeRelay {
-  0%, 100% { border-color: var(--line); background: #131a28; box-shadow: none; transform: translateY(0); }
-  14%, 28% { border-color: rgba(79, 134, 255, 0.65); background: rgba(34, 100, 242, 0.2); box-shadow: 0 6px 20px -8px rgba(59, 130, 246, 0.65); transform: translateY(-3px); }
-  44% { border-color: var(--line); background: #131a28; box-shadow: none; transform: translateY(0); }
+  0%, 100% { border-color: var(--h-line); background: #151920; transform: translateY(0); }
+  14%, 28% { border-color: rgba(91, 142, 247, 0.55); background: rgba(34, 100, 242, 0.16); transform: translateY(-2px); }
+  44% { border-color: var(--h-line); background: #151920; transform: translateY(0); }
 }
 @keyframes distillNodeRelayHl {
-  0%, 100% { border-color: rgba(79, 134, 255, 0.36); background: rgba(34, 100, 242, 0.16); box-shadow: none; transform: translateY(0); }
-  14%, 30% { border-color: rgba(129, 178, 255, 0.9); background: rgba(59, 130, 246, 0.36); color: #ffffff; box-shadow: 0 0 24px -4px rgba(59, 130, 246, 0.65); transform: translateY(-3px) scale(1.04); }
-  46% { border-color: rgba(79, 134, 255, 0.36); background: rgba(34, 100, 242, 0.16); box-shadow: none; transform: translateY(0); }
+  0%, 100% { border-color: rgba(91, 142, 247, 0.36); background: rgba(34, 100, 242, 0.16); transform: translateY(0); }
+  14%, 30% { border-color: rgba(91, 142, 247, 0.85); background: rgba(34, 100, 242, 0.32); color: #ffffff; transform: translateY(-2px) scale(1.03); }
+  46% { border-color: rgba(91, 142, 247, 0.36); background: rgba(34, 100, 242, 0.16); transform: translateY(0); }
 }
-@keyframes distillArrowFlow { 0%, 100% { color: #5d739c; transform: translateX(0); } 14%, 26% { color: #8fb4ff; transform: translateX(4px); } 40% { color: #5d739c; transform: translateX(0); } }
+@keyframes distillArrowFlow { 0%, 100% { color: #6f7887; transform: translateX(0); } 14%, 26% { color: #5b8ef7; transform: translateX(4px); } 40% { color: #6f7887; transform: translateX(0); } }
 @keyframes modelTagWave {
-  0%, 100% { background: rgba(255, 255, 255, 0.04); border-color: var(--line-soft); color: #b7c4da; }
-  10%, 20% { background: rgba(34, 100, 242, 0.24); border-color: rgba(79, 134, 255, 0.5); color: #dbe8ff; }
-  32% { background: rgba(255, 255, 255, 0.04); border-color: var(--line-soft); color: #b7c4da; }
+  0%, 100% { background: #1b2028; border-color: #1c212a; color: #a8b0bc; }
+  10%, 20% { background: rgba(34, 100, 242, 0.2); border-color: rgba(91, 142, 247, 0.45); color: #e8ebf0; }
+  32% { background: #1b2028; border-color: #1c212a; color: #a8b0bc; }
 }
 
 /* ---------- Scenarios Tabs ---------- */
 .scen-layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 32px; align-items: stretch; }
 .scen-tabs { display: flex; flex-direction: column; gap: 12px; }
-.scen-tab { text-align: left; padding: 20px 22px; border-radius: 16px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, 0.02); color: inherit; transition: background-color 0.2s ease, border-color 0.2s ease; display: grid; gap: 6px; }
-.scen-tab:hover { background: rgba(255, 255, 255, 0.045); }
-.scen-tab[aria-selected="true"] { background: linear-gradient(135deg, rgba(34, 100, 242, 0.18) 0%, rgba(34, 100, 242, 0.06) 100%); border-color: rgba(79, 134, 255, 0.42); }
+.scen-tab { text-align: left; padding: 20px 22px; border-radius: 14px; border: 1px solid var(--h-line-soft); background: var(--h-bg-elev); color: inherit; transition: background-color 0.2s ease, border-color 0.2s ease; display: grid; gap: 6px; }
+.scen-tab:hover { background: var(--h-surface); border-color: var(--h-line); }
+.scen-tab[aria-selected="true"] { background: rgba(34, 100, 242, 0.11); border-color: rgba(91, 142, 247, 0.36); }
 .scen-tab-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .scen-tab-title { display: block; font-size: 18px; font-weight: 600; color: var(--text-strong); }
 .scen-tab-desc { display: block; font-size: 14px; line-height: 1.65; color: var(--text-muted); }
-.scen-num { font-family: var(--font-mono); font-size: 12px; color: #7ea8ff; }
-.scen-stage { border-radius: var(--radius-lg); border: 1px solid var(--line); background: #0d111a; padding: 28px; min-height: 420px; display: flex; flex-direction: column; }
+.scen-num { font-family: var(--font-mono); font-size: 12px; color: var(--gva-primary-bright); }
+.scen-stage { border-radius: var(--radius-lg); border: 1px solid var(--h-line); background: var(--h-bg); padding: 26px; min-height: 420px; display: flex; flex-direction: column; }
 .scen-pane { display: flex; flex-direction: column; gap: 16px; flex: 1; }
-.diff-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.diff-table th, .diff-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line-soft); }
-.diff-table th { color: var(--text-muted); font-weight: 500; font-size: 12px; background: rgba(255, 255, 255, 0.02); }
-.diff-table td { color: #dbe4f5; }
-.diff-old { color: #93a0b5; text-decoration: line-through; margin-right: 6px; }
-.diff-new { color: #7ee2a4; font-weight: 500; }
-.chart-wrap { border-radius: 12px; border: 1px solid var(--line-soft); background: #111722; padding: 16px; }
+.h-scen-approval { border-radius: 12px; border: 1px solid var(--h-line); background: var(--h-bg-elev); padding: 14px 16px; }
+.diff-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.diff-table th, .diff-table td { padding: 9px 10px 9px 2px; text-align: left; border-bottom: 1px solid var(--h-line-soft); }
+.diff-table th { color: var(--h-fg-3); font-weight: 500; font-size: 11.5px; border-bottom-color: var(--h-line); }
+.diff-table td { color: var(--h-fg); }
+.diff-table tbody tr:last-child td { border-bottom: 0; }
+.diff-old { color: var(--h-fg-3); text-decoration: line-through; margin-right: 6px; }
+.diff-new { color: var(--ok); font-weight: 500; }
+.chart-wrap { border-radius: 10px; border: 1px solid var(--h-line); background: var(--h-bg-elev); padding: 14px 16px; }
 
 /* ---------- Quickstart ---------- */
 .steps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
@@ -1781,11 +3044,11 @@ body.gva-nav-scrolled .gva-harness-layout .VPNav .content,
 
 .line-draw { stroke-dasharray: 900; stroke-dashoffset: 0; transition: stroke-dashoffset 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.15s; }
 :global(html.gva-harness-motion-ok) .line-draw { stroke-dashoffset: 900; }
-:global(html.gva-harness-motion-ok) #scenarios.is-in .line-draw { stroke-dashoffset: 0; }
+:global(html.gva-harness-motion-ok) .scen-stage.is-in .line-draw { stroke-dashoffset: 0; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 960px) {
-  .app-window { grid-template-columns: 196px minmax(0, 1fr); }
+  .app-window { grid-template-columns: 204px minmax(0, 1fr); }
   .scen-layout { grid-template-columns: 1fr; }
   .scen-tabs { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
   .scen-tab { flex: 1 0 220px; padding: 16px 18px; }
@@ -1798,20 +3061,27 @@ body.gva-nav-scrolled .gva-harness-layout .VPNav .content,
   .hero-actions { width: 100%; flex-direction: column; align-items: center; }
   .dl-wrap { width: 100%; max-width: 360px; }
   .dl-main { flex: 1; }
-  .dl-menu { left: 50%; transform: translateX(-50%); }
+  .dl-menu, .dl-menu-right { left: 50%; right: auto; transform: translateX(-50%); }
 
   .preview-stage { margin-top: 40px; }
-  .app-window { grid-template-columns: 1fr; grid-template-rows: 38px auto auto; }
-  .app-sidebar { min-height: 0; border-right: 0; border-bottom: 1px solid var(--line-soft); padding: 10px 12px; gap: 8px; }
-  .app-sidebar .side-section, .app-sidebar .side-group-label, .side-status { display: none; }
-  .app-sidebar > .side-section:first-of-type { display: block; }
-  .side-nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+  .app-window { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); height: 640px; }
+  .mac-traffic { display: none; }
+  .app-sidebar { height: auto; min-height: 0; border-right: 0; border-bottom: 1px solid var(--h-line); padding: 10px 12px; gap: 8px; }
+  .app-sidebar .side-conv-section, .app-sidebar .side-rule, .app-sidebar .side-account-footer, .side-dash-list { display: none; }
+  .h-brand { padding-bottom: 4px; }
+  .side-nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: 4px; }
   .side-nav::-webkit-scrollbar { display: none; }
-  .side-btn { width: auto; flex: none; min-height: 38px; padding: 7px 11px; }
-  .app-body { padding: 16px 14px; }
+  .side-btn { width: auto; flex: none; height: 34px; padding: 0 10px; }
+  .nav-more-wrap { flex: none; position: static; }
+  .nav-more-popover { left: 12px; right: 12px; top: 96px; }
+  .app-body { padding: 14px 12px; }
+  .h-composer-wrap { padding: 8px 12px 12px; }
+  .h-kpi-grid { grid-template-columns: 1fr; }
   .msg-user { max-width: 94%; font-size: 13px; }
-  .win-title { display: none; }
-  .approval-actions .abtn { flex: 1 1 auto; justify-content: center; }
+  .ac-actions { flex-direction: column; align-items: stretch; }
+  .ac-actions-left, .ac-actions-right { justify-content: space-between; }
+  .ac-actions-right .abtn { flex: 1 1 auto; }
+  .h-chart-head-actions { display: none; }
   .reset-link { margin-left: 0; }
 
   .section { padding: 64px 0; }
@@ -1821,7 +3091,7 @@ body.gva-nav-scrolled .gva-harness-layout .VPNav .content,
   .bento-card, .step-card { padding: 24px 20px; }
   .bento-visual { padding: 14px; }
   .scen-stage { padding: 16px; min-height: 360px; }
-  .diff-table th:nth-child(3), .diff-table td:nth-child(3) { display: none; }
+  .diff-table th:nth-child(4), .diff-table td:nth-child(4) { display: none; }
   .distill-flow { grid-template-columns: 1fr; }
   .distill-arrow { transform: rotate(90deg); justify-self: center; }
   .footer-grid { grid-template-columns: 1fr 1fr; gap: 28px; }

@@ -3,7 +3,16 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { parse } from '@vue/compiler-sfc'
 import config from '../docs/.vitepress/config.ts'
-import { DOWNLOAD_OPTIONS, DOWNLOAD_URLS, resolveDownloadUrl, triggerDownload } from '../docs/.vitepress/theme/components/harness/download.mjs'
+import {
+  DEFAULT_DOWNLOAD_SOURCE,
+  DOWNLOAD_OPTIONS,
+  DOWNLOAD_SOURCES,
+  DOWNLOAD_URLS,
+  DOWNLOAD_URLS_BY_SOURCE,
+  RELEASES_PAGE_URL,
+  resolveDownloadUrl,
+  triggerDownload
+} from '../docs/.vitepress/theme/components/harness/download.mjs'
 
 const navLinks = config.themeConfig.nav.flatMap((item) =>
   item.items ? item.items.map((sub) => sub.link) : [item.link]
@@ -59,16 +68,58 @@ test('HarnessPage.vue 可通过 SFC 解析，并包含最新文案与下载下�
   assert.match(source, /\.dl-menu\s*\{[^}]*z-index:\s*999/)
 })
 
-test('下载地址集中配置，留空时不跳转并回调提示', () => {
+test('下载地址默认走国内镜像源，同时支持国外源与空地址回调', () => {
   assert.equal(DOWNLOAD_OPTIONS.length, 4)
-  assert.equal(resolveDownloadUrl('macArm', { macArm: '  https://example.com/a.dmg  ' }), 'https://example.com/a.dmg')
-  assert.equal(DOWNLOAD_URLS.default, '')
-  let notified = 0
-  assert.equal(triggerDownload('default', { onEmpty: () => notified++ }), false)
-  assert.equal(notified, 1)
+  assert.equal(DEFAULT_DOWNLOAD_SOURCE, 'cn')
+  assert.equal(RELEASES_PAGE_URL, 'https://pixelmaxqm.github.io/gin-vue-admin-harness-releases/')
+  assert.equal(DOWNLOAD_SOURCES.cn.base, 'https://releases.gin-vue-a.site/latest')
+  assert.equal(
+    DOWNLOAD_SOURCES.global.base,
+    'https://github.com/pixelmaxQm/gin-vue-admin-harness-releases/releases/latest/download'
+  )
+  assert.equal(
+    resolveDownloadUrl('macArm', { macArm: '  https://example.com/a.dmg  ' }),
+    'https://example.com/a.dmg'
+  )
+  assert.equal(
+    resolveDownloadUrl('winX64'),
+    'https://releases.gin-vue-a.site/latest/GVA-Harness-win-x64.exe'
+  )
+  assert.equal(
+    resolveDownloadUrl('winX64', { source: 'global' }),
+    'https://github.com/pixelmaxQm/gin-vue-admin-harness-releases/releases/latest/download/GVA-Harness-win-x64.exe'
+  )
+  assert.equal(
+    resolveDownloadUrl('default', { source: 'cn', platformKey: 'macArm' }),
+    'https://releases.gin-vue-a.site/latest/GVA-Harness-mac-arm64.dmg'
+  )
+  assert.equal(
+    resolveDownloadUrl('default', { source: 'global', platformKey: 'macX64' }),
+    'https://github.com/pixelmaxQm/gin-vue-admin-harness-releases/releases/latest/download/GVA-Harness-mac-x64.dmg'
+  )
+  assert.equal(DOWNLOAD_URLS.default, DOWNLOAD_URLS_BY_SOURCE.cn.default)
+
   let opened = ''
-  assert.equal(triggerDownload('default', { openUrl: (u) => { opened = u } }), false)
-  assert.equal(opened, '')
+  assert.equal(
+    triggerDownload('default', {
+      platformKey: 'winX64',
+      openUrl: (u) => {
+        opened = u
+      }
+    }),
+    true
+  )
+  assert.equal(opened, 'https://releases.gin-vue-a.site/latest/GVA-Harness-win-x64.exe')
+
+  let notified = 0
+  assert.equal(
+    triggerDownload('default', {
+      urls: { default: '' },
+      onEmpty: () => notified++
+    }),
+    false
+  )
+  assert.equal(notified, 1)
 })
 
 test('进入 AI 桌面端页面自动开启暗夜模式，离开后自动关闭', async () => {
