@@ -1503,22 +1503,10 @@ onBeforeUnmount(() => {
         <h2>让 GVA 后台，<span>开口即办</span></h2>
         <p>了解更多 GVA 生态动态，或加入社区与开发者一起交流。</p>
         <div class="final-links">
-          <a class="final-link-btn" href="/">
-            GVA 官网
-            <svg class="od-icon" style="--od-icon-size:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
-          </a>
-          <a class="final-link-btn" href="https://plugin.gin-vue-admin.com/community" target="_blank" rel="noopener">
-            GVA 社区
-            <svg class="od-icon" style="--od-icon-size:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
-          </a>
-          <a class="final-link-btn" href="https://plugin.gin-vue-admin.com/" target="_blank" rel="noopener">
-            插件市场
-            <svg class="od-icon" style="--od-icon-size:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
-          </a>
-          <a class="final-link-btn" href="https://github.com/flipped-aurora/gin-vue-admin" target="_blank" rel="noopener">
-            GitHub
-            <svg class="od-icon" style="--od-icon-size:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
-          </a>
+          <a class="final-link-btn" href="/">GVA 官网</a>
+          <a class="final-link-btn" href="https://plugin.gin-vue-admin.com/community" target="_blank" rel="noopener">GVA 社区</a>
+          <a class="final-link-btn" href="https://plugin.gin-vue-admin.com/" target="_blank" rel="noopener">插件市场</a>
+          <a class="final-link-btn" href="https://github.com/flipped-aurora/gin-vue-admin" target="_blank" rel="noopener">GitHub</a>
         </div>
       </div>
     </section>
@@ -2983,16 +2971,106 @@ body.gva-nav-scrolled .gva-harness-layout .VPNav .content,
 .final-cta p { margin: 0 0 32px; font-size: 16px; color: var(--text-muted); }
 .final-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 .final-link-btn {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 12px 24px; border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.6); color: #0d1526 !important;
-  font-size: 14.5px; font-weight: 600; letter-spacing: 0.01em;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  box-shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  --blob-a: rgba(59, 130, 246, 0.58);
+  --blob-b: rgba(56, 189, 248, 0.4);
+  --btn-border-hover: rgba(96, 165, 250, 0.52);
+  --btn-glow-hover: rgba(34, 100, 242, 0.32);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 124px;
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 12px;
+  background-color: rgba(18, 23, 33, 0.88);
+  color: #f1f5fc !important;
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.25s ease;
 }
-.final-link-btn:hover { background: rgba(255, 255, 255, 0.85); color: #081022 !important; transform: translateY(-2px); box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.65); }
+.final-link-btn::before,
+.final-link-btn::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+  filter: blur(14px);
+  transition: opacity 0.28s ease, transform 0.32s ease;
+}
+.final-link-btn::before {
+  width: 72px;
+  height: 42px;
+  left: -4px;
+  bottom: -12px;
+  background: radial-gradient(ellipse at center, var(--blob-a) 0%, transparent 74%);
+  opacity: 0.9;
+}
+.final-link-btn::after {
+  width: 58px;
+  height: 34px;
+  right: -4px;
+  top: -10px;
+  background: radial-gradient(ellipse at center, var(--blob-b) 0%, transparent 74%);
+  opacity: 0.82;
+}
+.final-link-btn:nth-child(2) {
+  --blob-a: rgba(45, 212, 191, 0.5);
+  --blob-b: rgba(59, 130, 246, 0.38);
+  --btn-border-hover: rgba(45, 212, 191, 0.45);
+  --btn-glow-hover: rgba(45, 212, 191, 0.22);
+}
+.final-link-btn:nth-child(3) {
+  --blob-a: rgba(129, 140, 248, 0.56);
+  --blob-b: rgba(167, 139, 250, 0.38);
+  --btn-border-hover: rgba(129, 140, 248, 0.5);
+  --btn-glow-hover: rgba(129, 140, 248, 0.26);
+}
+.final-link-btn:nth-child(4) {
+  --blob-a: rgba(56, 189, 248, 0.48);
+  --blob-b: rgba(129, 140, 248, 0.42);
+  --btn-border-hover: rgba(56, 189, 248, 0.48);
+  --btn-glow-hover: rgba(56, 189, 248, 0.24);
+}
+.final-link-btn:nth-child(even)::before {
+  top: -12px;
+  bottom: auto;
+}
+.final-link-btn:nth-child(even)::after {
+  top: auto;
+  bottom: -10px;
+}
+.final-link-btn:hover {
+  background-color: rgba(24, 30, 44, 0.94);
+  border-color: var(--btn-border-hover);
+  color: #ffffff !important;
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px -12px var(--btn-glow-hover), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.final-link-btn:hover::before {
+  opacity: 1;
+  transform: scale(1.18) translateX(4px);
+}
+.final-link-btn:hover::after {
+  opacity: 1;
+  transform: scale(1.15) translateX(-4px);
+}
+.final-link-btn:active {
+  transform: translateY(0);
+}
+.final-link-btn:focus-visible {
+  outline: 2px solid var(--gva-primary-bright);
+  outline-offset: 2px;
+}
 
 .site-footer { background: #080a0e; border-top: 1px solid var(--line-soft); padding: 64px 0 28px; }
 .footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 40px; padding-bottom: 40px; border-bottom: 1px solid var(--line-soft); }
@@ -3094,6 +3172,8 @@ body.gva-nav-scrolled .gva-harness-layout .VPNav .content,
   .diff-table th:nth-child(4), .diff-table td:nth-child(4) { display: none; }
   .distill-flow { grid-template-columns: 1fr; }
   .distill-arrow { transform: rotate(90deg); justify-self: center; }
+  .final-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; max-width: 340px; gap: 10px; }
+  .final-link-btn { min-width: 0; width: 100%; }
   .footer-grid { grid-template-columns: 1fr 1fr; gap: 28px; }
   .footer-brand-col { grid-column: 1 / -1; }
 }
