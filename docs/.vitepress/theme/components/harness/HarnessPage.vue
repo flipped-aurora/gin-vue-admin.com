@@ -98,6 +98,29 @@ function onDownload(key, source = DEFAULT_DOWNLOAD_SOURCE) {
   }
 }
 
+const macQuarantineCmd = 'xattr -cr "/Applications/GVA Harness.app"'
+
+async function onCopyMacCmd() {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(macQuarantineCmd)
+    } else {
+      const textarea = document.createElement('textarea')
+      textarea.value = macQuarantineCmd
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand('copy')
+      document.body.removeChild(textarea)
+    }
+    showToast('已复制 macOS 放行命令，粘贴到「终端」执行即可')
+  } catch {
+    showToast('复制失败，请手动选中命令复制')
+  }
+}
+
 function onDefaultDownload(e, source = DEFAULT_DOWNLOAD_SOURCE) {
   e.preventDefault()
   onDownload('default', source)
@@ -490,6 +513,10 @@ onBeforeUnmount(() => {
           <a class="hero-meta-link" :href="RELEASES_PAGE_URL" target="_blank" rel="noopener">
             完整下载页与 SHA256 校验
             <svg class="od-icon" style="--od-icon-size:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
+          </a>
+          <a class="hero-meta-link" href="#install-trust">
+            安装提示风险？查看放行方法
+            <svg class="od-icon" style="--od-icon-size:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
           </a>
         </div>
       </div>
@@ -1492,6 +1519,56 @@ onBeforeUnmount(() => {
             <span class="step-num">03</span>
             <h3>用自然语言办业务</h3>
             <p>能力目录按角色自动同步。查询直接出结果，写操作弹卡确认；也可随时一键免登跳进网页后台核对。</p>
+          </div>
+        </div>
+
+        <!-- 首次安装系统安全提示放行说明（暂未配置商业代码签名证书） -->
+        <div id="install-trust" class="install-trust-card" data-reveal>
+          <div class="install-trust-head">
+            <span class="install-trust-badge" aria-hidden="true">
+              <svg class="od-icon" style="--od-icon-size:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+            </span>
+            <div>
+              <h3>首次安装提示「未知发布者 / 已损坏」怎么办？</h3>
+              <p>
+                当前安装包暂未接入商业代码签名与 Apple 公证，首次打开会触发系统默认安全拦截，属正常现象。建议从本页或
+                <a :href="RELEASES_PAGE_URL" target="_blank" rel="noopener">官方发布页</a>
+                下载并核对 <code>SHA256SUMS.txt</code> 后按以下方式放行：
+              </p>
+            </div>
+          </div>
+
+          <div class="install-trust-grid">
+            <div class="install-trust-item">
+              <div class="install-trust-os">
+                <span class="install-os-pill">Windows</span>
+                <span>Microsoft Defender SmartScreen 拦截</span>
+              </div>
+              <ol class="install-trust-steps">
+                <li>双击安装包后若弹出「<strong>Windows 已保护你的电脑</strong>」蓝色窗口；</li>
+                <li>点击窗口中的「<strong>更多信息</strong>」→ 再点击右下角「<strong>仍要运行</strong>」即可继续安装。</li>
+              </ol>
+            </div>
+
+            <div class="install-trust-item">
+              <div class="install-trust-os">
+                <span class="install-os-pill">macOS</span>
+                <span>Gatekeeper 提示「无法验证开发者」或「已损坏」</span>
+              </div>
+              <ol class="install-trust-steps">
+                <li>先将 <code>GVA Harness.app</code> 拖入「应用程序（Applications）」目录；</li>
+                <li>
+                  打开「终端」执行下方命令移除下载隔离标记（或在「系统设置 → 隐私与安全性」底部点「<strong>仍要打开</strong>」）：
+                </li>
+                <li>首次放行后，后续版本支持在客户端内直接自动更新，无需重复执行命令。</li>
+              </ol>
+              <div class="install-cmd-box">
+                <code>{{ macQuarantineCmd }}</code>
+                <button type="button" class="install-copy-btn" @click="onCopyMacCmd">
+                  复制命令
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -2976,6 +3053,141 @@ body.gva-nav-scrolled .gva-harness-layout .VPNav .content,
 .step-card p { margin: 0; font-size: 14.5px; line-height: 1.7; color: var(--text-muted); }
 .step-card code { font-family: var(--font-mono); font-size: 12.5px; color: #a9c5ff; background: rgba(34, 100, 242, 0.12); padding: 1px 5px; border-radius: 4px; }
 
+.install-trust-card {
+  margin-top: 28px;
+  scroll-margin-top: 88px;
+  border: 1px solid rgba(227, 180, 94, 0.28);
+  background: linear-gradient(180deg, rgba(227, 180, 94, 0.06) 0%, rgba(17, 22, 32, 0.96) 100%);
+  border-radius: var(--radius-lg);
+  padding: 24px 28px;
+}
+.install-trust-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.install-trust-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(227, 180, 94, 0.14);
+  border: 1px solid rgba(227, 180, 94, 0.32);
+  color: #f0c979;
+}
+.install-trust-head h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.install-trust-head p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--text-muted);
+}
+.install-trust-head a {
+  color: #82aeff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.install-trust-head a:hover {
+  color: #b4ceff;
+}
+.install-trust-head code,
+.install-trust-steps code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #a9c5ff;
+  background: rgba(34, 100, 242, 0.14);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.install-trust-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.install-trust-item {
+  border: 1px solid var(--line);
+  background: rgba(12, 15, 22, 0.72);
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.install-trust-os {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--h-fg-2);
+}
+.install-os-pill {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-strong);
+  background: rgba(79, 134, 255, 0.16);
+  border: 1px solid rgba(91, 142, 247, 0.34);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+.install-trust-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-muted);
+}
+.install-trust-steps strong {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+.install-cmd-box {
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--h-line);
+  background: #0a0d12;
+}
+.install-cmd-box code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #cfe0ff;
+  word-break: break-all;
+}
+.install-copy-btn {
+  flex: none;
+  border: 1px solid rgba(91, 142, 247, 0.38);
+  background: rgba(34, 100, 242, 0.16);
+  color: #b7d0ff;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.install-copy-btn:hover {
+  background: rgba(34, 100, 242, 0.28);
+  border-color: rgba(91, 142, 247, 0.65);
+  color: #ffffff;
+}
+
 /* ---------- Final CTA & Footer ---------- */
 .final-cta { position: relative; padding: 104px 0 96px; text-align: center; border-top: 1px solid var(--line-soft); background: radial-gradient(720px 360px at 50% 110%, rgba(34, 100, 242, 0.26), transparent 72%), #0b0d13; overflow: hidden; }
 .final-cta h2 { margin: 0 0 14px; font-size: clamp(28px, 4vw, 42px); font-weight: 600; letter-spacing: -0.02em; color: var(--text-strong); }
@@ -3087,8 +3299,8 @@ body.gva-nav-scrolled .gva-harness-layout .VPNav .content,
   .section { padding: 64px 0; }
   .sec-head { margin-bottom: 32px; }
   .sec-head p { font-size: 15px; }
-  .bento-grid, .steps-grid { grid-template-columns: 1fr; gap: 16px; }
-  .bento-card, .step-card { padding: 24px 20px; }
+  .bento-grid, .steps-grid, .install-trust-grid { grid-template-columns: 1fr; gap: 16px; }
+  .bento-card, .step-card, .install-trust-card { padding: 24px 20px; }
   .bento-visual { padding: 14px; }
   .scen-stage { padding: 16px; min-height: 360px; }
   .diff-table th:nth-child(4), .diff-table td:nth-child(4) { display: none; }

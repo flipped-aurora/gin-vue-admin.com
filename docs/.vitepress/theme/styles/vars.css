@@ -78,6 +78,7 @@ $opq-yellow: #FCDB29; */
   --gva-doc-aside: 256px;   /* 右侧目录宽（2K → 372） */
 
   --gva-ghost-num: rgba(15, 23, 42, 0.05);
+  --gva-mono: "SF Mono", "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 /* 2K 及以上（≥ 2560px）：版心加宽到 1600px */
@@ -92,7 +93,7 @@ $opq-yellow: #FCDB29; */
   }
 }
 
-.dark {
+:root.dark {
   --gva-primary: #4f86ff;
   --gva-primary-hover: #6b9bf8;
   --gva-primary-soft: rgba(79, 134, 255, 0.16);
@@ -180,7 +181,7 @@ $opq-yellow: #FCDB29; */
   --vp-custom-block-tip-bg: var(--vp-c-brand-dimm);
 }
 
-.dark {
+:root.dark {
   --vp-custom-block-tip-border: var(--vp-c-brand);
   --vp-custom-block-tip-text: var(--vp-c-brand-lighter);
   --vp-custom-block-tip-bg: var(--vp-c-brand-dimm);

@@ -316,7 +316,7 @@ sequenceDiagram
    .dark 覆写，否则会盖掉 vars.css 的 .dark，导致侧栏/正文在暗色下仍为白底。
    取值与 styles/vars.css 的 .dark 保持一致；--gva-title / --gva-amber-strong
    为本页特有 token，给出暗色下的对应值。 */
-:global(.dark) {
+:global(:root.dark) {
   --gva-primary: #4f86ff;
   --gva-primary-hover: #6b9bf8;
   --gva-primary-soft: rgba(79, 134, 255, 0.16);

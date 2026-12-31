@@ -33,7 +33,7 @@
             <div
               v-for="u in visibleDesktop"
               :key="u.off"
-              class="logo-card grid place-items-center p-[18px] min-[861px]:p-7 bg-[var(--gva-bg-base)] border rounded-[var(--gva-radius)]"
+              class="logo-card grid place-items-center p-[18px] min-[861px]:p-7 bg-[var(--gva-bg-base)] dark:bg-white/[0.92] border rounded-[var(--gva-radius)]"
               :class="u.off === centerOffset
                 ? 'card-center shadow-[shadow:var(--gva-shadow)] border-[var(--gva-primary-ring)]'
                 : 'card-side shadow-[shadow:var(--gva-shadow-sm)] border-[var(--gva-border)]'"
@@ -74,7 +74,7 @@
           <TransitionGroup :name="slideDirection" tag="div" class="carousel-mobile-inner">
             <div
               :key="users[current].name + '-' + current"
-              class="carousel-mobile-card grid place-items-center h-24 p-[18px] bg-[var(--gva-bg-base)] border rounded-[var(--gva-radius)] shadow-[shadow:var(--gva-shadow)] border-[var(--gva-primary-ring)]"
+              class="carousel-mobile-card grid place-items-center h-24 p-[18px] bg-[var(--gva-bg-base)] dark:bg-white/[0.92] border rounded-[var(--gva-radius)] shadow-[shadow:var(--gva-shadow)] border-[var(--gva-primary-ring)]"
             >
               <img
                 :src="users[current].img"

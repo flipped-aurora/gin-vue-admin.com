@@ -66,6 +66,11 @@ test('HarnessPage.vue 可通过 SFC 解析，并包含最新文案与下载下�
   assert.match(source, /\.hero-inner\s*\{[^}]*z-index:\s*3/)
   assert.match(source, /\.hero-actions\s*\{[^}]*z-index:\s*100/)
   assert.match(source, /\.dl-menu\s*\{[^}]*z-index:\s*999/)
+  // 未签名安装包临时放行说明（Windows / macOS）
+  assert.match(source, /id="install-trust"/)
+  assert.match(source, /更多信息/)
+  assert.match(source, /仍要运行/)
+  assert.match(source, /xattr -cr "\/Applications\/GVA Harness\.app"/)
 })
 
 test('下载地址默认走国内镜像源，同时支持国外源与空地址回调', () => {

@@ -3,13 +3,13 @@
     <div class="gva-container">
       <div class="grid items-center grid-cols-[378px_minmax(0,1fr)] gap-14 max-[1120px]:grid-cols-[minmax(0,1fr)] max-[1120px]:gap-[42px]">
         <div data-reveal>
-          <p class="max-w-[432px] m-0 text-[42px] leading-[1.43] font-semibold tracking-[0] text-[#030303] dark:text-[var(--gva-text-strong)] max-[1120px]:max-w-[720px] max-[720px]:text-[34px]">你熟悉的 <span class="text-[#2264F2]">AI 工具</span> <br />
+          <p class="max-w-[432px] m-0 text-[42px] leading-[1.43] font-semibold tracking-[0] text-[#030303] dark:text-[var(--gva-text-strong)] max-[1120px]:max-w-[720px] max-[720px]:text-[34px]">你熟悉的 <span class="text-[#2264F2] dark:text-[var(--gva-primary)]">AI 工具</span> <br />
             直接接入 GVA</p>
-          <p class="max-w-[432px] mx-0 mt-[34px] mb-[42px] text-[16px] leading-[1.72] font-normal text-[#60656f] max-[1120px]:max-w-[720px] max-[720px]:text-[14px] max-[720px]:font-light">
+          <p class="max-w-[432px] mx-0 mt-[34px] mb-[42px] text-[16px] leading-[1.72] font-normal text-[#60656f] dark:text-[var(--gva-text-body)] max-[1120px]:max-w-[720px] max-[720px]:text-[14px] max-[720px]:font-light">
             所有支持 MCP 协议的主流 AI Coding Agent，<br />
             无需任何额外适配，直接连接 GVA，<br />开始搭建。
           </p>
-          <a class="gva-link-nudge relative inline-flex items-center gap-2.5 pb-[13px] text-[16px] leading-none font-medium text-[#2264F2] after:content-[''] after:absolute after:left-0 after:bottom-0 after:w-full after:h-0.5 after:bg-[#2264F2] max-[720px]:text-[14px]" href="/guide/server/mcp">
+          <a class="gva-link-nudge relative inline-flex items-center gap-2.5 pb-[13px] text-[16px] leading-none font-medium text-[#2264F2] dark:text-[var(--gva-primary)] after:content-[''] after:absolute after:left-0 after:bottom-0 after:w-full after:h-0.5 after:bg-[#2264F2] dark:after:bg-[var(--gva-primary)] max-[720px]:text-[14px]" href="/guide/server/mcp">
             查看接入文档
             <img class="gva-nudge-icon block w-3.5 h-3.5 object-contain" :src="arrRightIcon" alt="" aria-hidden="true" loading="lazy" />
           </a>
@@ -22,10 +22,10 @@
                 <img v-if="t.icon" :src="t.icon" :alt="t.name" loading="lazy" class="block w-full h-full object-contain" />
                 <span v-else>{{ t.glyph }}</span>
               </span>
-              <span class="text-[18px] leading-none font-normal text-[#626770] max-[720px]:text-[14px]">{{ t.name }}</span>
+              <span class="text-[18px] leading-none font-normal text-[#626770] dark:text-[var(--gva-text-strong)] max-[720px]:text-[14px]">{{ t.name }}</span>
             </div>
           </div>
-          <p class="mt-7 mx-0 mb-0 text-center text-[16px] leading-none font-normal text-[#8d929b] max-[720px]:mt-4 max-[720px]:text-[13px]">以及所有支持 MCP 协议的 AI 工具</p>
+          <p class="mt-7 mx-0 mb-0 text-center text-[16px] leading-none font-normal text-[#8d929b] dark:text-[var(--gva-text-muted)] max-[720px]:mt-4 max-[720px]:text-[13px]">以及所有支持 MCP 协议的 AI 工具</p>
         </div>
       </div>
     </div>

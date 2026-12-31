@@ -1,16 +1,9 @@
 <style>
 /* ===== 表格样式 · 摘自 gva-docs-elements 原型 =====
    选择器带 .vp-doc 前缀提权,并逐条重置主题默认表格样式
-   (斑马纹 / 单元格全边框 / display:block / 灰色表头字) ===== */
-:root{
-  --gva-primary:#2264F2;
-  --gva-text-strong:#0B0B0F;--gva-text-body:#5A5F6B;
-  --gva-bg-alt:#f7f7f7;
-  --gva-border:rgba(15,23,42,.1);--gva-border-soft:rgba(15,23,42,.06);
-  --gva-radius:14px;
-  --gva-shadow-sm:0 1px 2px rgba(15,23,42,.04),0 4px 12px rgba(15,23,42,.05);
-  --gva-mono:"SF Mono","JetBrains Mono","Fira Code",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-}
+   (斑马纹 / 单元格全边框 / display:block / 灰色表头字)
+   注：--gva-* 颜色与间距 token 统一由 theme/styles/vars.css（含 :root.dark）维护，
+   此处不再重定义 :root，避免覆盖全站暗夜模式变量。 ===== */
 
 .vp-doc .table-wrap,
 .table-wrap{
