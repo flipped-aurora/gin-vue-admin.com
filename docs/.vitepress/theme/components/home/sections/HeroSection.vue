@@ -1,5 +1,5 @@
 <template>
-  <section class="gva-section relative z-20 flex justify-center pt-[240px] px-6 pb-[80px] bg-[#F9F9F9] dark:bg-[var(--gva-bg-base)] max-[860px]:pt-[60px] max-[860px]:pb-[18px] min-[2560px]:pt-[210px] min-[2560px]:pb-[110px]">
+  <section class="gva-section relative z-20 flex justify-center pt-[136px] px-6 pb-[24px] bg-[#F9F9F9] dark:bg-[var(--gva-bg-base)] max-[860px]:pt-[44px] max-[860px]:pb-[16px] min-[2560px]:pt-[148px] min-[2560px]:pb-[32px]">
     <div class="gva-home-aurora" aria-hidden="true">
       <div class="gva-home-blob gva-home-blob--1"></div>
       <div class="gva-home-blob gva-home-blob--2"></div>
@@ -14,7 +14,7 @@
         <span class="inline max-[860px]:block">AI Agent <span class="text-[var(--gva-primary)]">可直接调用</span>的</span>
         业务能力
       </h1>
-      <p class="gva-hero-enter-d1 text-[clamp(15px,1.5vw,18px)] min-[2560px]:text-[clamp(16px,1.1vw,22px)] leading-[2] text-[#808080] dark:text-[var(--gva-text-body)] mt-2 mx-0 mb-[20px] max-[860px]:hidden max-[860px]:font-light">
+      <p class="gva-hero-enter-d1 text-[14px] min-[2560px]:text-[14px] leading-[2] text-[#808080] dark:text-[var(--gva-text-body)] mt-2 mx-0 mb-[20px] max-[860px]:hidden max-[860px]:font-light">
         GVA 3.0 将 AI 辅助开发、全栈工程能力与智能调用体系融为一体，<br />
         让开发者更高效地构建系统，也让系统中的 API、服务与业务流程能够被 AI 理解和调用。<br />
         让每一个业务系统，天然具备 AI 能力。
